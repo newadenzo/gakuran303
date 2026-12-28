@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>学ラン303 / engine v18 mobile</title>
+<title>学ラン303 / engine v19</title>
 <style>
   :root{
     --bg:#0b0b0e; --panel:#141418; --line:#2a2a31;
@@ -81,14 +81,28 @@
     .rows .v{overflow-wrap:anywhere;min-width:0}button,.tg,.seg div{min-height:44px;padding:10px 12px}
     .row{gap:7px}input[type=range]{height:30px}.tun th,.tun td{padding:3px 2px;font-size:10px}
   }
+  body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  [hidden]{display:none!important}
+  #modeBar{position:fixed;bottom:0;left:0;right:0;z-index:15;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0b0b0ef5;border-top:1px solid var(--line)}
+  #modeBar .modeInner{display:flex;gap:8px;max-width:880px;margin:auto}
+  #modeBar button{flex:1;min-height:48px;text-align:center;padding:8px 4px;font-weight:600}
+  #modeBar button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:white}
+  #exportPane .panel{padding:18px}
+  #exportPane select{background:#101014;color:var(--txt);border:1px solid var(--line);padding:10px;font:inherit;max-width:100%}
+  #exportPane audio{display:block;width:100%;margin:12px 0;color-scheme:dark}
+  #exportProgress{width:100%;height:10px;accent-color:var(--acc2);margin:14px 0 6px}
+  #exportPane a{color:var(--acc2)}
+  #exportPane label{display:block;margin-bottom:10px}
+  #exportPane .sub{margin-bottom:10px}
   .err{color:#d97a7a;font-size:11px;font-family:ui-monospace,monospace}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <h1>学ラン<span class="a">303</span> <span class="v">engine v18 mobile</span></h1>
+  <h1>学ラン<span class="a">303</span> <span class="v">engine v19</span></h1>
   <div class="sub">ACID GAMELAN / endless session</div>
+  <div id="livePane">
 
   <div class="row">
     <button id="play" class="primary">▶ 鳴らす</button>
@@ -285,8 +299,38 @@
     ゴング類まで全部うならせると濁る。<br>
     909のハットは非整数比の矩形波6本をHPFに通す定番の合成。ガムランの金属と同じく整数倍音を持たない。
   </div>
-
+  </div><!-- livePane -->
+  <section id="exportPane" hidden>
+    <div class="panel">
+      <h2>書き出して聴く / OFFLINE SESSION</h2>
+      <div class="sub">現在の音色・ミックス設定で新しいセッションをステレオWAVに生成。</div>
+      <label>収録曲数
+        <select id="exportCount">
+          <option value="1" selected>1曲（軽量／約4〜8分）</option>
+          <option value="3">3曲（約12〜24分・大容量）</option>
+        </select>
+      </label>
+      <div class="row">
+        <button id="exportStart" class="primary">音源を書き出す</button>
+        <button id="exportCancel" disabled>キャンセル</button>
+      </div>
+      <progress id="exportProgress" max="1" value="0" hidden></progress>
+      <div id="exportStatus" class="meta" role="status" aria-live="polite">書き出し中は画面を点けたままお待ちください。</div>
+      <div id="exportReady" hidden>
+        <audio id="exportAudio" controls preload="metadata" loop playsinline></audio>
+        <label><input id="exportLoop" type="checkbox" checked> リピート再生</label>
+        <a id="exportDownload" download="GAKURAN303-session.wav">WAVを保存</a>
+        <div class="meta">再生を押してからスリープ・他のアプリへ。iOSが許可する環境ではバックグラウンド再生できます。</div>
+        <div class="meta">再生中は曲を再生成しません。新しい曲は「音源を書き出す」で生成できます。</div>
+      </div>
+      <div class="note">44.1kHz / 16bit / Stereo。全音源その場で合成。端末のメモリ不足時は1曲を選んでください。</div>
+    </div>
+  </section>
 </div>
+<nav id="modeBar" aria-label="再生方式"><div class="modeInner">
+  <button id="modeLive" aria-pressed="true">その場で鳴らす</button>
+  <button id="modeExport" aria-pressed="false">書き出して聴く</button>
+</div></nav>
 
 <script>
 (() => {
@@ -869,7 +913,7 @@ async function keepAwake(){
 function releaseWake(){if(wake){const w=wake;wake=null;w.release().catch(()=>{});}}
 function mediaState(){
   if(typeof navigator==='undefined'||!navigator.mediaSession)return;
-  try{navigator.mediaSession.playbackState=running&&ac?.state==='running'?'playing':'paused';}catch(_){}
+  try{navigator.mediaSession.playbackState=(playMode==='export'?!$('exportAudio').paused:running&&ac?.state==='running')?'playing':'paused';}catch(_){}
 }
 function handleAudioState(){
   if(!running||!ac)return;
@@ -923,9 +967,9 @@ function slowLfo(set,t){
   return (v/set.length+1)/2;
 }
 
-function buildAudio(){
-  if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
-  ac=new (window.AudioContext||window.webkitAudioContext)();
+function buildAudio(offlineContext=null){
+  if(!offlineContext&&typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
+  ac=offlineContext||new (window.AudioContext||window.webkitAudioContext)();
   ac.addEventListener?.('statechange',handleAudioState);
 
   master=ac.createGain(); master.gain.value=par.vol;
@@ -2064,11 +2108,11 @@ $('nightVol').addEventListener('input',()=>{
 document.addEventListener?.('visibilitychange',()=>{
   if(!document.hidden&&running){resumeAudio().then(handleAudioState);keepAwake();}
 });
-if(typeof navigator!=='undefined'&&navigator.mediaSession){
+if(typeof navigator!=='undefined'&&navigator.mediaSession&&!(typeof location!=='undefined'&&new URLSearchParams(location.search).get('renderer')==='1')){
   try{
     if(typeof MediaMetadata==='function')navigator.mediaSession.metadata=new MediaMetadata({title:'学ラン303',artist:'IDIOLECT',album:'Endless Session'});
-    navigator.mediaSession.setActionHandler('play',()=>{if(!running)$('play').click();else resumeAudio().then(handleAudioState);});
-    navigator.mediaSession.setActionHandler('pause',()=>{if(running)stopPlayback();});
+    navigator.mediaSession.setActionHandler('play',()=>{if(playMode==='export'){$('exportAudio').play().catch(()=>{});return;}if(!running)$('play').click();else resumeAudio().then(handleAudioState);});
+    navigator.mediaSession.setActionHandler('pause',()=>{if(playMode==='export')$('exportAudio').pause();else if(running)stopPlayback();});
   }catch(_){}
 }
 function stopPlayback(){
@@ -2112,11 +2156,160 @@ $('play').addEventListener('click',async()=>{
   } else stopPlayback();
 });
 
+/* ---------- ファイル書き出し・ネイティブ再生 ---------- */
+let playMode='live',exportBusy=false,exportToken=0,exportFrame=null,exportUrl=null;
+const fileAudio=$('exportAudio');
+const rendererMode=typeof location!=='undefined'&&new URLSearchParams(location.search).get('renderer')==='1';
+function selectMode(mode){
+  if(exportBusy||mode===playMode)return;
+  if(mode==='export'){
+    if(running)stopPlayback();
+    if(ac?.state==='running')ac.suspend().catch(()=>{});
+    releaseWake();
+  }else fileAudio.pause();
+  playMode=mode;$('livePane').hidden=mode!=='live';$('exportPane').hidden=mode!=='export';
+  $('modeLive').setAttribute('aria-pressed',String(mode==='live'));$('modeExport').setAttribute('aria-pressed',String(mode==='export'));
+  if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
+  mediaState();if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+}
+$('modeLive').addEventListener('click',()=>selectMode('live'));
+$('modeExport').addEventListener('click',()=>selectMode('export'));
+$('exportLoop').addEventListener('change',()=>{fileAudio.loop=$('exportLoop').checked;});
+fileAudio.addEventListener('play',()=>{
+  if(running)stopPlayback();
+  if(ac?.state==='running')ac.suspend().catch(()=>{});
+  if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
+  mediaState();
+});
+fileAudio.addEventListener('pause',mediaState);
+fileAudio.addEventListener('ended',mediaState);
+fileAudio.addEventListener('error',()=>{if(fileAudio.src)setText($('exportStatus'),'音源の再生ができませんでした。WAV保存をお試しください。');});
+function setExportBusy(on){
+  exportBusy=on;$('exportStart').disabled=on;$('exportCount').disabled=on;$('exportCancel').disabled=!on;$('modeLive').disabled=on;
+  $('exportProgress').hidden=!on;
+}
+function dropFrame(){if(exportFrame){exportFrame.remove();exportFrame=null;}}
+function wavHeader(bytes,rate){
+  const h=new ArrayBuffer(44),v=new DataView(h),ascii=(at,str)=>{for(let i=0;i<str.length;i++)v.setUint8(at+i,str.charCodeAt(i));};
+  ascii(0,'RIFF');v.setUint32(4,36+bytes,true);ascii(8,'WAVE');ascii(12,'fmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,rate,true);v.setUint32(28,rate*4,true);
+  v.setUint16(32,4,true);v.setUint16(34,16,true);ascii(36,'data');v.setUint32(40,bytes,true);return h;
+}
+async function openRenderer(token){
+  const frame=document.createElement('iframe');exportFrame=frame;frame.hidden=true;frame.setAttribute('aria-hidden','true');
+  const src=new URL(location.href);src.search='?renderer=1&v=19';src.hash='';frame.src=src.href;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('音源エンジンの読み込みがタイムアウトしました')),20000);
+    frame.onload=()=>{clearTimeout(timer);if(token!==exportToken){reject(new Error('cancelled'));return;}
+      const win=frame.contentWindow;if(typeof win?.renderOfflineTrack!=='function')reject(new Error('音源エンジンが見つかりません。ページを再読み込みしてください。'));else resolve(win);
+    };
+    frame.onerror=()=>{clearTimeout(timer);reject(new Error('音源エンジンを読み込めませんでした'));};
+    document.body.appendChild(frame);
+  });
+}
+$('exportCancel').addEventListener('click',()=>{
+  exportToken++;dropFrame();setExportBusy(false);setText($('exportStatus'),'書き出しを中止しました。');
+});
+$('exportStart').addEventListener('click',async()=>{
+  if(exportBusy||rendererMode)return;
+  const token=++exportToken,count=Number($('exportCount').value)===3?3:1,rate=44100;
+  const settings={...par},options={...opt},parts=[];let total=0;
+  if(running)stopPlayback();if(ac?.state==='running')ac.suspend().catch(()=>{});
+  fileAudio.pause();setExportBusy(true);$('exportProgress').value=0;
+  setText($('exportStatus'),'音源エンジンを準備中…');
+  try{
+    let kick=S.track?.kick??null,seed=S.track?.seed??((Math.random()*4294967296)>>>0);
+    for(let n=0;n<count;n++){
+      if(token!==exportToken)return;
+      const worker=await openRenderer(token);
+      let result;
+      try{
+        result=await worker.renderOfflineTrack(seed,kick,settings,options,rate,(p,msg)=>{
+          if(token!==exportToken)return;$('exportProgress').value=(n+p)/count;
+          setText($('exportStatus'),(n+1)+' / '+count+' 曲 ｜ '+msg);
+        });
+      }finally{if(token===exportToken)dropFrame();}
+      if(token!==exportToken)return;
+      parts.push(result.pcm);total+=result.pcm.size;kick=result.kick;seed=(Math.random()*4294967296)>>>0;
+    }
+    const wav=new Blob([wavHeader(total,rate),...parts],{type:'audio/wav'});
+    if(exportUrl)URL.revokeObjectURL(exportUrl);
+    exportUrl=URL.createObjectURL(wav);
+    fileAudio.src=exportUrl;fileAudio.loop=$('exportLoop').checked;fileAudio.load();
+    $('exportDownload').href=exportUrl;$('exportDownload').download='GAKURAN303-'+Date.now()+'.wav';
+    $('exportReady').hidden=false;
+    setText($('exportStatus'),'書き出し完了 ｜ '+fmtTime(total/(rate*4))+' ｜ '+(wav.size/1048576).toFixed(1)+' MB。再生ボタンを押してください。');
+  }catch(e){if(token===exportToken)setText($('exportStatus'),'書き出し失敗：'+(e?.message||'端末の負荷が高い可能性があります')+'。1曲で再試行してください。');}
+  finally{if(token===exportToken){dropFrame();setExportBusy(false);}}
+});
+// In an isolated same-origin iframe, reuse the exact live synthesizer and step scheduler.
+// No MediaRecorder, no real-time waiting, no microphone, no server conversion.
+if(rendererMode){
+  document.body.hidden=true;
+  window.renderOfflineTrack=async(seed,kick,settings,options,rate,report)=>{
+    Object.assign(par,settings);Object.assign(opt,options);
+    S.track=makeTrack(seed,kick?{kick}:null);S.trackStartStep=0;S.step=0;S.pendingRecast=false;
+    S.acidPrev=[null,null,null];S.acidTgt=[0,0,0];S.acidNow=[0,0,0];S.errs={};
+    const stepSec=60/par.bpm/STEPS_PER_BEAT,start=.08,finish=start+S.track.steps*stepSec,duration=finish+1.1;
+    const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+    if(!C)throw new Error('このブラウザはオフライン音声合成に対応していません');
+    const ctx=new C(2,Math.ceil(duration*rate),rate);buildAudio(ctx);
+    let cursor=0;
+    function scheduleUntil(until){
+      while(cursor<S.track.steps&&start+cursor*stepSec<until){
+        S.step=cursor;scheduleStep(cursor,start+cursor*stepSec);cursor++;
+      }
+    }
+    function finishSchedule(){
+      releasePad(finish,true);
+      master.gain.setTargetAtTime(0,finish+.78,.075);
+      if(Object.keys(S.errs).length)throw new Error('合成エラー: '+Object.keys(S.errs).join(' / '));
+    }
+    let buffer;
+    // Suspend/resume each chunk when supported: avoids allocating every synth node at once.
+    // WebKit versions without offline suspend fall back to yielding between scheduling blocks.
+    if(typeof ctx.suspend==='function'&&typeof ctx.resume==='function'){
+      const block=12;let edge=block;
+      scheduleUntil(edge+.2);
+      let paused=ctx.suspend(edge), render=ctx.startRendering();
+      while(paused){
+        await paused;report(.1+.75*Math.min(1,edge/duration),'音声合成中 '+fmtTime(edge)+' / '+fmtTime(duration));
+        edge+=block;
+        if(edge<finish){scheduleUntil(edge+.2);paused=ctx.suspend(edge);}
+        else {scheduleUntil(Infinity);finishSchedule();paused=null;}
+        await ctx.resume();
+      }
+      buffer=await render;
+    }else{
+      for(let i=64;i<=S.track.steps+64;i+=64){
+        scheduleUntil(start+i*stepSec-.00001);
+        report(.1+.25*cursor/S.track.steps,'演奏データを準備中…');
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      finishSchedule();report(.38,'音声合成中…（端末性能によって時間がかかります）');
+      buffer=await ctx.startRendering();
+    }
+    report(.87,'WAV変換中…');
+    const left=buffer.getChannelData(0),right=buffer.getChannelData(1),blocks=[];
+    const n=buffer.length,chunk=rate*8;
+    for(let offset=0;offset<n;offset+=chunk){
+      const end=Math.min(n,offset+chunk),data=new ArrayBuffer((end-offset)*4),v=new DataView(data);
+      for(let i=offset,j=0;i<end;i++,j+=4){
+        const fade=Math.min(1,i/(rate*.012),(n-i)/(rate*.025));
+        v.setInt16(j,Math.round(clamp(left[i]*fade,-1,1)*32767),true);
+        v.setInt16(j+2,Math.round(clamp(right[i]*fade,-1,1)*32767),true);
+      }
+      blocks.push(data);report(.87+.13*end/n,'WAV変換中…');
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    return {pcm:new Blob(blocks,{type:'application/octet-stream'}),kick:S.track.kick};
+  };
+}
+
 /* 初期表示：音は鳴らさず、1セッションぶん作って見せる */
 S.session={seed:(Math.random()*4294967296)>>>0,rng:null};
 S.session.rng=mulberry32(S.session.seed);
-startTrack(null);
-drawForm();drawAutomation();
+if(!rendererMode){startTrack(null);drawForm();drawAutomation();}
 
 })();
 </script>
