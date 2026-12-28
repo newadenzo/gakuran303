@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>学ラン303 / engine v18 mobile</title>
+<style>
+  :root{
+    --bg:#0b0b0e; --panel:#141418; --line:#2a2a31;
+    --txt:#d8d8dd; --dim:#7a7a85; --acc:#ff0040; --acc2:#39d0c8; --warm:#d9a066;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:"Yu Gothic UI","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+    font-size:13px;line-height:1.6;padding:24px 20px 60px}
+  .wrap{max-width:880px;margin:0 auto}
+  h1{font-size:22px;letter-spacing:.14em;margin:0 0 2px;font-weight:700}
+  h1 span.a{color:var(--acc)}
+  h1 span.v{font-size:12px;letter-spacing:.1em;color:var(--acc2);font-weight:400}
+  .sub{color:var(--dim);font-size:11px;letter-spacing:.08em;margin-bottom:20px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  button{background:var(--panel);color:var(--txt);border:1px solid var(--line);
+    padding:9px 18px;border-radius:2px;cursor:pointer;font-size:12px;
+    letter-spacing:.06em;font-family:inherit}
+  button:hover:not(:disabled){border-color:var(--acc);color:#fff}
+  button:disabled{opacity:.35;cursor:default}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+  button.primary:hover:not(:disabled){filter:brightness(1.15)}
+  button.armed{border-color:var(--acc2);color:var(--acc2)}
+  .panel{background:var(--panel);border:1px solid var(--line);padding:16px 18px;margin-bottom:14px}
+  .panel h2{font-size:11px;letter-spacing:.16em;color:var(--dim);margin:0 0 12px;
+    font-weight:600;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px 22px}
+  .rows{display:grid;grid-template-columns:7em 1fr;gap:5px 14px;font-size:12px}
+  .rows .k{color:var(--dim)}
+  .rows .v{font-variant-numeric:tabular-nums}
+  label.ctl{display:block}
+  label.ctl .nm{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:3px}
+  label.ctl .nm b{color:var(--txt);font-weight:400;font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--acc);height:18px}
+  .parts{display:flex;gap:6px;flex-wrap:wrap}
+  .parts span{font-size:10px;padding:3px 8px;border:1px solid var(--line);border-radius:2px;
+    color:#3a3a44;letter-spacing:.03em}
+  .parts span.live{color:#0b0b0e;background:var(--acc2);border-color:var(--acc2)}
+  .parts span.live.a{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .parts span.live.d{background:var(--warm);color:#0b0b0e;border-color:var(--warm)}
+  .meter{height:5px;background:#1a1a20;border-radius:2px;overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;background:var(--acc);width:0%}
+  .fmeters{display:grid;grid-template-columns:5.6em 1fr;gap:4px 10px;font-size:11px;align-items:center}
+  .fmeters .lb{color:var(--dim)}
+  .fbar{height:4px;background:#1a1a20;border-radius:2px;overflow:hidden}
+  .fbar i{display:block;height:100%;width:0%}
+  canvas{width:100%;display:block;background:#09090c;border:1px solid var(--line)}
+  #form{height:86px;cursor:pointer;touch-action:none}
+  #seekInfo b{color:var(--txt);font-weight:400}
+  #diss{height:110px}
+  table.tun{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums}
+  table.tun th,table.tun td{text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}
+  table.tun th{color:var(--dim);font-weight:400}
+  table.tun td:first-child,table.tun th:first-child{text-align:left;color:var(--dim)}
+  .meta{color:var(--dim);font-size:11px;margin-top:8px}
+  .meta b{color:var(--acc2);font-weight:400}
+  .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .tg{border:1px solid var(--line);padding:6px 12px;cursor:pointer;font-size:11px;
+    letter-spacing:.05em;color:var(--dim);user-select:none;border-radius:2px}
+  .tg.on{border-color:var(--acc);color:#fff;background:rgba(255,0,64,.12)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .seg div{padding:6px 12px;cursor:pointer;font-size:11px;color:var(--dim)}
+  .seg div.on{background:var(--acc);color:#fff}
+  .note{color:var(--dim);font-size:11px;border-left:2px solid var(--line);padding-left:12px;margin-top:22px}
+  button,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  #nightOverlay{position:fixed;inset:0;z-index:20;background:#000;color:#54545a;display:none;align-items:center;justify-content:center;flex-direction:column;gap:24px;text-align:center;padding:24px}
+  #nightOverlay.open{display:flex}
+  #nightOverlay button{color:#888;background:#080808;border-color:#252525;min-height:48px}
+  #nightOverlay .nightVolume{width:min(240px,80vw);accent-color:#666}
+  .mobileNote{font-size:11px;color:var(--dim);margin:-5px 0 14px}
+  @media(max-width:600px){
+    body{padding: max(14px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(38px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-size:13px}
+    h1{font-size:20px}.panel{padding:13px 11px}.grid{grid-template-columns:minmax(0,1fr);gap:10px}
+    .rows{grid-template-columns:6.5em minmax(0,1fr);gap:5px 8px}
+    .rows .v{overflow-wrap:anywhere;min-width:0}button,.tg,.seg div{min-height:44px;padding:10px 12px}
+    .row{gap:7px}input[type=range]{height:30px}.tun th,.tun td{padding:3px 2px;font-size:10px}
+  }
+  .err{color:#d97a7a;font-size:11px;font-family:ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>学ラン<span class="a">303</span> <span class="v">engine v18 mobile</span></h1>
+  <div class="sub">ACID GAMELAN / endless session</div>
+
+  <div class="row">
+    <button id="play" class="primary">▶ 鳴らす</button>
+    <button id="night">☾ おやすみ表示</button>
+    <button id="recast" disabled>楽団を鋳造しなおす</button>
+    <span class="meta" id="status">停止中</span>
+    <span class="err" id="errs"></span>
+  </div>
+
+  <div class="mobileNote" id="mobileNote">iPhone：Safariで再生し、おやすみ表示で画面を暗くできます。ロック時に止まる場合は画面を点けたままお聴きください。</div>
+  <div id="nightOverlay" aria-hidden="true">
+    <div>学ラン303</div>
+    <label>音量 <input type="range" id="nightVol" class="nightVolume" min="0" max="1" step="0.01" value="0.66"></label>
+    <button id="nightBack">画面に戻る</button>
+    <span id="nightStatus" class="mobileNote"> </span>
+  </div>
+  <div class="panel">
+    <h2>いまのセッション</h2>
+    <div class="rows">
+      <div class="k">経過</div><div class="v" id="vElapsed">—</div>
+      <div class="k">セッション</div><div class="v" id="vTrackNo">—</div>
+      <div class="k">進行</div><div class="v" id="vPos">—</div>
+      <div class="k">密度</div>
+      <div class="v"><span id="vDens">—</span><div class="meter"><i id="mDens"></i></div></div>
+      <div class="k">鳴っとる</div><div class="v"><div class="parts" id="vParts"></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>303 の独立オートメーション</h2>
+    <div class="fmeters">
+      <div class="lb">cutoff</div><div class="fbar"><i id="fCut" style="background:var(--acc)"></i></div>
+      <div class="lb">resonance</div><div class="fbar"><i id="fRes" style="background:var(--acc2)"></i></div>
+      <div class="lb">env depth</div><div class="fbar"><i id="fEnv" style="background:var(--warm)"></i></div>
+      <div class="lb">303 #1</div><div class="fbar"><i id="fV0" style="background:#8a8a99"></i></div>
+      <div class="lb">303 #2</div><div class="fbar"><i id="fV1" style="background:#8a8a99"></i></div>
+      <div class="lb">303 #3</div><div class="fbar"><i id="fV2" style="background:#8a8a99"></i></div>
+    </div>
+    <div class="meta">
+      上3本は303 #1 の値、下3本は各ボイスの出入り。各台ごとのフレーズ・キーフレームで cutoff / resonance / env / drive / FX を操作。
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>音響変異 / RANDOM ATMOSPHERE</h2>
+    <div class="rows">
+      <div class="k">この曲の質感</div><div class="v" id="fxProfile">—</div>
+      <div class="k">現在の処理</div><div class="v" id="fxLive">待機中</div>
+      <div class="k">実測FXリターン</div><div class="v" id="fxOutput">—</div>
+      <div class="k">ディレイ</div><div class="v"><div class="fbar"><i id="fxEcho" style="background:var(--acc2)"></i></div></div>
+      <div class="k">ハレーション</div><div class="v"><div class="fbar"><i id="fxHalo" style="background:#b49be2"></i></div></div>
+      <div class="k">ノイズ</div><div class="v"><div class="fbar"><i id="fxNoise" style="background:var(--warm)"></i></div></div>
+      <div class="k">フィルター</div><div class="v"><div class="fbar"><i id="fxFilter" style="background:var(--acc)"></i></div></div>
+    </div>
+    <div class="row" style="margin:10px 0 3px"><button id="testFx">FX 試聴（本編）</button><span class="meta" id="fxTestStatus"></span></div>
+    <canvas id="fxTimeline" width="860" height="55" style="height:55px;margin-top:12px"></canvas>
+    <div class="meta">青：ディレイ / 紫：ハレーション / 橙：ノイズ / 赤：フィルター / 緑：揺らぎ・残響。頭と尻の8小節に変異イベントは置かない。</div>
+  </div>
+  <div class="panel">
+    <h2>演奏オートメーション（現在地付近）</h2>
+    <canvas id="autocv" width="860" height="222" style="height:222px"></canvas>
+    <div class="meta">赤＝cutoff ／ 青＝resonance ／ 橙＝delay ／ 紫＝pad・空間。各303は独立した制御曲線。</div>
+  </div>
+  <div class="panel">
+    <h2>セッションの形（クリック／ドラッグで移動・← → で1 gongan）</h2>
+    <canvas id="form" width="860" height="86"></canvas>
+    <div class="meta" id="seekInfo">—</div>
+    <div class="meta">
+      橙の帯＝定型区間（薄い＝キックだけ4小節、濃い＝キック＋ハット4小節）／
+      色付きの塊＝本体の gongan（高さ＝密度、濃さ＝鳴っとる層の数）／A・B＝バルンガンの別／
+      灰の縦線＝本体の境目、細い線＝putaran の区切り／赤い線＝実際の密度（紫＝ブレイク、赤い棒＝最終ピーク）／白い縦線＝いま<br>
+      山の形 <b id="mShape">–</b> ／ 性格 <b id="mPersona">–</b> ／
+      長さ <b id="mLen">–</b> ／ パテット <b id="mPathet">–</b>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>この楽団（セッションごとに鋳造しなおし・キックとフィルターだけ跨ぐ）</h2>
+    <table class="tun">
+      <thead><tr><th>音</th><th>セント</th><th>音程差</th><th>導出</th><th>Hz (低)</th><th>Hz (高)</th></tr></thead>
+      <tbody id="tunbody"></tbody>
+    </table>
+    <div class="meta">
+      gong基音 <b id="mGong">–</b> ／ オクターブ <b id="mOct">–</b> ／
+      ombak <b id="mOmbak">–</b> ／ 部分音の減衰 <b id="mDecay">–</b>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>この楽団の dissonance curve</h2>
+    <canvas id="diss" width="860" height="110"></canvas>
+    <div class="meta">
+      赤＝鍵盤（バー）／青＝ゴング類。<b>●</b>＝曲線の極小から採った音、<b>○</b>＝等分または全体協和度で微調整した音。<br>
+      鍵盤オクターブ <b id="mOctBar">–</b> ／ ゴングオクターブ <b id="mOctGong">–</b> ／
+      物理由来 <b id="mPhys">–</b>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>切り替え</h2>
+    <div class="row" style="margin-bottom:12px">
+      <span style="color:var(--dim);font-size:11px;width:104px">303の音律</span>
+      <div class="seg" id="segAcidTune">
+        <div data-v="cast" class="on">鋳造音律</div>
+        <div data-v="et">12平均律</div>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <span style="color:var(--dim);font-size:11px;width:104px">キックのピッチ</span>
+      <div class="seg" id="segKick">
+        <div data-v="fixed" class="on">固定（セッションを跨ぐ）</div>
+        <div data-v="gong">gong従属</div>
+      </div>
+    </div>
+    <div class="toggles" id="toggles">
+      <div class="tg on" data-k="autoDev">自動展開</div>
+      <div class="tg on" data-k="acid">303</div>
+      <div class="tg on" data-k="kotekan">コテカン</div>
+      <div class="tg on" data-k="ombak">ombak</div>
+      <div class="tg on" data-k="kick">キック</div>
+      <div class="tg on" data-k="snare">スネア／クラップ</div>
+      <div class="tg on" data-k="tom">タムフィル</div>
+      <div class="tg on" data-k="hat">ハット</div>
+      <div class="tg on" data-k="ride">ライド</div>
+      <div class="tg on" data-k="pad">パッド</div>
+      <div class="tg on" data-k="harmonize">協和優先</div>
+      <div class="tg on" data-k="atmo">確率FX</div>
+      <div class="tg on" data-k="halation">ハレーション</div>
+      <div class="tg on" data-k="noiseFx">ノイズ</div>
+      <div class="tg on" data-k="filterFx">フィルター変異</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>手動</h2>
+    <div class="grid">
+      <label class="ctl"><span class="nm">テンポ<b id="vBpm">132</b></span>
+        <input type="range" id="bpm" min="100" max="150" step="1" value="132"></label>
+      <label class="ctl"><span class="nm">マスター<b id="vVol">0.66</b></span>
+        <input type="range" id="vol" min="0" max="1" step="0.01" value="0.66"></label>
+      <label class="ctl"><span class="nm">ガムラン音量<b id="vGam">0.94</b></span>
+        <input type="range" id="gam" min="0" max="1" step="0.01" value="0.94"></label>
+      <label class="ctl"><span class="nm">303音量<b id="vAcd">0.92</b></span>
+        <input type="range" id="acd" min="0" max="1" step="0.01" value="0.92"></label>
+      <label class="ctl"><span class="nm">キック単独音量<b id="vKicklvl">0.79</b></span>
+        <input type="range" id="kicklvl" min="0" max="1" step="0.01" value="0.79"></label>
+      <label class="ctl"><span class="nm">909音量<b id="vDrm">0.76</b></span>
+        <input type="range" id="drm" min="0" max="1" step="0.01" value="0.76"></label>
+      <label class="ctl"><span class="nm">パッド音量<b id="vPad">0.74</b></span>
+        <input type="range" id="pad" min="0" max="1" step="0.01" value="0.74"></label>
+      <label class="ctl"><span class="nm">協和優先度<b id="vHar">0.76</b></span>
+        <input type="range" id="har" min="0" max="1" step="0.01" value="0.76"></label>
+      <label class="ctl"><span class="nm">演奏変化<b id="vGro">0.72</b></span>
+        <input type="range" id="gro" min="0" max="1" step="0.01" value="0.72"></label>
+      <label class="ctl"><span class="nm">音響変異の強さ<b id="vFx">0.88</b></span>
+        <input type="range" id="fx" min="0" max="1" step="0.01" value="0.88"></label>
+      <label class="ctl"><span class="nm">変異発生頻度<b id="vFxrate">0.93</b></span>
+        <input type="range" id="fxrate" min="0" max="1" step="0.01" value="0.93"></label>
+      <label class="ctl"><span class="nm">ハレーション深さ<b id="vHalo">0.82</b></span>
+        <input type="range" id="halo" min="0" max="1" step="0.01" value="0.82"></label>
+      <label class="ctl"><span class="nm">ハレーション音量<b id="vHalolevel">0.34</b></span>
+        <input type="range" id="halolevel" min="0" max="1" step="0.01" value="0.34"></label>
+      <label class="ctl"><span class="nm">パッド音像の幅<b id="vWidth">1.00</b></span>
+        <input type="range" id="width" min="0" max="1" step="0.01" value="1.00"></label>
+      <label class="ctl"><span class="nm">ノイズ量<b id="vDust">0.70</b></span>
+        <input type="range" id="dust" min="0" max="1" step="0.01" value="0.70"></label>
+      <label class="ctl"><span class="nm">ombak 深さ<b id="vOmb">1.00</b></span>
+        <input type="range" id="omb" min="0" max="3" step="0.01" value="1"></label>
+      <label class="ctl"><span class="nm">ダブディレイ<b id="vDub">0.43</b></span>
+        <input type="range" id="dub" min="0" max="0.9" step="0.01" value="0.43"></label>
+      <label class="ctl"><span class="nm">ダブ残響の深さ<b id="vDubspace">0.84</b></span>
+        <input type="range" id="dubspace" min="0" max="1" step="0.01" value="0.84"></label>
+      <label class="ctl"><span class="nm">リバーブ<b id="vRev">0.28</b></span>
+        <input type="range" id="rev" min="0" max="1" step="0.01" value="0.28"></label>
+      <label class="ctl"><span class="nm">303 レゾナンス基準<b id="vRes">14</b></span>
+        <input type="range" id="res" min="2" max="26" step="0.5" value="14"></label>
+      <label class="ctl"><span class="nm">303 歪み<b id="vDrv">0.45</b></span>
+        <input type="range" id="drv" min="0" max="1" step="0.01" value="0.45"></label>
+      <label class="ctl"><span class="nm">フィルターの揺れ幅<b id="vSwp">0.50</b></span>
+        <input type="range" id="swp" min="0" max="1" step="0.01" value="0.5"></label>
+      <label class="ctl"><span class="nm">brightness（自動展開OFF時）<b id="vBri">0.50</b></span>
+        <input type="range" id="bri" min="0" max="1" step="0.01" value="0.5"></label>
+      <label class="ctl"><span class="nm">acid cutoff（自動展開OFF時）<b id="vCut">0.40</b></span>
+        <input type="range" id="cut" min="0" max="1" step="0.01" value="0.4"></label>
+    </div>
+  </div>
+
+  <div class="note">
+    セッションは seed ひとつから決まる。楽団（音律・倍音比・ombak）も鋳造しなおすので、
+    入れ替わると世界ごと変わる。跨ぐのはキック。フィルターは各曲の独立オートメーションに低速変動を重ねる。<br>
+    「楽団を鋳造しなおす」は予約式で、押した時点では切り替わらず、次の gongan の頭
+    （ゴングが鳴る区切り）で入れ替わる。ビートは切れない。<br>
+    ombak は対になる楽器（バルンガンとコテカン1）だけに掛けてある。うなりは粗さそのものなので、
+    ゴング類まで全部うならせると濁る。<br>
+    909のハットは非整数比の矩形波6本をHPFに通す定番の合成。ガムランの金属と同じく整数倍音を持たない。
+  </div>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ============================================================
+   GEN — 生成ロジック（音にもDOMにも触らない）
+   ============================================================ */
+function mulberry32(a){
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+const pick  = (r,arr)=>arr[(r()*arr.length)|0];
+const pickW = (r,arr,w)=>{ let tot=0; for(const x of w) tot+=x; let v=r()*tot;
+  for(let i=0;i<arr.length;i++){ v-=w[i]; if(v<=0) return arr[i]; } return arr[arr.length-1]; };
+const rr    = (r,a,b)=>a+r()*(b-a);
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+const centsToRatio = c=>Math.pow(2,c/1200);
+
+const STEPS_PER_BEAT   = 4;
+const BEATS_PER_GATRA  = 4;
+const GATRA_PER_GONGAN = 4;
+const BEATS_PER_GONGAN = BEATS_PER_GATRA*GATRA_PER_GONGAN;   // 16
+const STEPS_PER_GONGAN = STEPS_PER_BEAT*BEATS_PER_GONGAN;    // 64
+const GONGAN_PER_PUTARAN = 4;
+const FORM = ['A','A','B','A'];
+
+/* ---------- セッションの定型（ハードフロア式） ----------
+   1 gongan = 16拍 = 4小節。
+     キックだけ 4小節 → キック＋ハット 4小節 → 本体（9小節目からガムラン）
+   終わりはその逆で、キック＋ハット 4小節 → キックだけ 4小節。 */
+const HEAD=2, TAIL=2;
+function sectionOf(T,k){
+  const n=T.gongans;
+  if(k===0)   return 'introKick';
+  if(k===1)   return 'introHat';
+  if(k===n-1) return 'outroKick';
+  if(k===n-2) return 'outroHat';
+  return 'body';
+}
+const SECTION_LABEL={introKick:'頭：キックだけ',introHat:'頭：キック＋ハット',
+                     body:'本体',
+                     outroHat:'尻：キック＋ハット',outroKick:'尻：キックだけ'};
+
+/* ---------- ハットの段階（ハードフロアの様式） ----------
+   ハットは本体に入った時点から常に鳴る。密度で出し入れするのではなく、
+   段階（開き方）だけが密度で変わる。これが様式として効くところ。
+   0 … クローズドの裏拍（8分の裏）。基本形
+   1 … 裏拍がオープンに開く
+   2 … 表も入って8分刻み（裏がオープン）
+   3 … そこにライドが8分で重なる。いちばん上がったところ
+   irama が上がると、さらに16分のゴーストが挟まる。
+   開きやすさは曲の性格ごとに違う。 */
+function hatTierOf(d,P){
+  const h=P.hatT;
+  return d>h[2]?3 : d>h[1]?2 : d>h[0]?1 : 0;
+}
+const HAT_TIER_LABEL=['裏クローズド','裏オープン','8分刻み','8分＋ライド'];
+
+const CAST = {
+  gongHzMin:46, gongHzMax:62,
+  ombakMin:2.6, ombakMax:7.4,
+  decayMin:0.66, decayMax:0.86,
+  snapTol:95,
+  octLo:1130, octHi:1280, octClampLo:1158, octClampHi:1248,
+  stepMin:178, stepMax:308
+};
+const BAR_PARTIALS  = [1, 2.756, 5.404, 8.933, 13.34];   // 自由端バーの曲げ振動モード比
+const GONG_PARTIALS = [1, 1.52, 2.03, 2.41, 3.12, 4.07];
+
+/* ---------- dissonance curve（Plomp & Levelt / Sethares） ---------- */
+function pairDiss(f1,f2,a1,a2){
+  const b1=3.5,b2=5.75,xs=0.24,s1=0.0207,s2=18.96;
+  const fmin=Math.min(f1,f2), fdif=Math.abs(f2-f1);
+  const s=xs/(s1*fmin+s2);
+  return a1*a2*(Math.exp(-b1*s*fdif)-Math.exp(-b2*s*fdif));
+}
+function dissCurve(P,A,f0,maxCent){
+  const out=new Float64Array(maxCent+1);
+  for(let c=0;c<=maxCent;c++){
+    const al=Math.pow(2,c/1200);
+    let d=0;
+    for(let i=0;i<P.length;i++){ const fi=P[i]*f0;
+      for(let j=0;j<P.length;j++) d+=pairDiss(fi,P[j]*f0*al,A[i],A[j]); }
+    out[c]=d;
+  }
+  return out;
+}
+function findMinima(cv){
+  const m=[];
+  for(let i=2;i<cv.length-2;i++) if(cv[i]<cv[i-1]&&cv[i]<cv[i+1]) m.push(i);
+  return m;
+}
+function deepestMinimumIn(cv,mins,lo,hi){
+  let best=null,bv=Infinity;
+  for(const c of mins){ if(c<lo||c>hi) continue; if(cv[c]<bv){bv=cv[c];best=c;} }
+  return best;
+}
+
+/* ---------- 楽団の鋳造 ---------- */
+function castGamelan(seed){
+  const r=mulberry32(seed>>>0);
+  const gongHz=rr(r,CAST.gongHzMin,CAST.gongHzMax);
+  const ombak =rr(r,CAST.ombakMin,CAST.ombakMax);
+  const barP  =BAR_PARTIALS.map(x=>x*rr(r,0.975,1.025));
+  const gongP =GONG_PARTIALS.map(x=>x*rr(r,0.980,1.020));
+  const decay =rr(r,CAST.decayMin,CAST.decayMax);
+  const barA  =barP.map((_,i)=>Math.pow(decay,i));
+  const gongA =gongP.map((_,i)=>Math.pow(decay,i));
+
+  const f0=gongHz*4, MAXC=1320;
+  const curveBar =dissCurve(barP ,barA ,f0,MAXC);
+  const curveGong=dissCurve(gongP,gongA,f0,MAXC);
+  const minsBar =findMinima(curveBar);
+  const minsGong=findMinima(curveGong);
+
+  const octBar =deepestMinimumIn(curveBar ,minsBar ,CAST.octLo,CAST.octHi);
+  const octGong=deepestMinimumIn(curveGong,minsGong,CAST.octLo,CAST.octHi);
+  let octCent = octBar==null ? 1200
+    : (octGong==null ? octBar : octBar*0.72+octGong*0.28);
+  octCent=clamp(octCent,CAST.octClampLo,CAST.octClampHi);
+
+  const cents=[0], origin=['—'], used=new Set();
+  for(let k=1;k<=4;k++){
+    const prev=cents[k-1], target=octCent*k/5, rest=5-k;
+    let best=null,bd=Infinity;
+    for(const c of minsBar){
+      if(used.has(c)) continue;
+      const d=Math.abs(c-target); if(d>CAST.snapTol) continue;
+      const span=c-prev; if(span<CAST.stepMin||span>CAST.stepMax) continue;
+      const remain=octCent-c;
+      if(remain<rest*CAST.stepMin||remain>rest*CAST.stepMax) continue;
+      if(d<bd){bd=d;best=c;}
+    }
+    if(best!=null){ used.add(best); cents.push(best); origin.push('極小'); }
+    else{
+      let v=target+rr(r,-9,9);
+      v=clamp(v,prev+CAST.stepMin,prev+CAST.stepMax);
+      v=Math.max(v,octCent-rest*CAST.stepMax);
+      v=Math.min(v,octCent-rest*CAST.stepMin);
+      cents.push(v); origin.push('等分');
+    }
+  }
+  // Refine the complete five-note scale, in-register, after the initial roughness minima.
+  // Bounded ±18 cent adjustments; retain the gap constraints and the stretched octave.
+  const original=cents.slice(), actualAmp=barP.map((_,i)=>Math.pow(.72,i));
+  function scaleCost(c){
+    let sum=0;
+    for(let i=0;i<5;i++)for(let j=i+1;j<5;j++){
+      const a=f0*centsToRatio(c[i]),b=f0*centsToRatio(c[j]);
+      sum+=spectralRough(a,barP,actualAmp,b,barP,actualAmp);
+      sum+=.40*spectralRough(b,barP,actualAmp,a*centsToRatio(octCent),barP,actualAmp);
+    }
+    return sum/10;
+  }
+  const rawCost=scaleCost(cents);
+  function objective(c){return scaleCost(c)+.004*c.reduce((n,x,i)=>n+Math.pow((x-original[i])/18,2),0);}
+  for(let pass=0;pass<2;pass++)for(let i=1;i<5;i++){
+    const before=cents[i], lower=Math.max(original[i]-18,cents[i-1]+CAST.stepMin,(i===4?octCent:cents[i+1])-CAST.stepMax);
+    const upper=Math.min(original[i]+18,cents[i-1]+CAST.stepMax,(i===4?octCent:cents[i+1])-CAST.stepMin);
+    let best=before,score=objective(cents);
+    for(const delta of [-18,-12,-6,0,6,12,18]){
+      cents[i]=clamp(original[i]+delta,lower,upper);const q=objective(cents);
+      if(q<score-1e-8){best=cents[i];score=q;}
+    }
+    cents[i]=best;
+  }
+  const refinedCost=scaleCost(cents);
+  if(refinedCost>rawCost+1e-9)for(let i=0;i<5;i++)cents[i]=original[i];
+  for(let i=1;i<5;i++)if(Math.abs(cents[i]-original[i])>.01)origin[i]='調整';
+  const steps=[];
+  for(let i=1;i<5;i++) steps.push(cents[i]-cents[i-1]);
+  steps.push(octCent-cents[4]);
+
+  return { cents, steps, origin, octCent, stretch:octCent-1200,
+           gongHz, ombak, barP, gongP, decay, octRatio:centsToRatio(octCent),
+           curveBar, curveGong, minsBar, minsGong, octBar, octGong, maxCent:MAXC,
+           physical:origin.filter(o=>o==='極小').length, refined:origin.filter(o=>o==='調整').length };
+}
+function hzOf(G,deg,oct){
+  const d=((deg%5)+5)%5, o=oct+Math.floor(deg/5);
+  return G.gongHz*Math.pow(G.octRatio,o)*centsToRatio(G.cents[d]);
+}
+
+/* ---------- バルンガン（4音目が重い） ---------- */
+function buildBalungan(r,pathet){
+  const pool=[pathet,(pathet+2)%5,(pathet+3)%5,pathet];
+  const out=[]; let prev=pathet;
+  for(let g=0;g<GATRA_PER_GONGAN;g++){
+    const seleh=(g===GATRA_PER_GONGAN-1)?pathet:pick(r,pool);
+    let cur=prev; const tail=[];
+    for(let i=0;i<3;i++){
+      const dir=Math.sign(seleh-cur)||(r()<0.5?1:-1);
+      cur=((cur+(r()<0.68?dir:-dir))%5+5)%5;
+      tail.push(cur);
+    }
+    out.push(tail[0],tail[1],tail[2],seleh);
+    prev=seleh;
+  }
+  return out;
+}
+function buildAcid(r,pathet){
+  const pats=[];
+  for(let v=0;v<3;v++){
+    const len=pickW(r,[16,16,32],[0.4,0.3,0.3]);
+    const base=pick(r,[pathet,pathet,(pathet+2)%5,(pathet+3)%5]);
+    // ハードフロアの303はほぼ16分を埋める。スカスカだと動きが聴こえない。
+    const dens=[0.82,0.66,0.54][v];
+    const pat=[];
+    for(let i=0;i<len;i++){
+      if(r()>=dens){ pat.push(null); continue; }
+      pat.push({ deg:base+pick(r,[0,0,0,2,3,5,-2,7]),
+                 oct:pick(r,[2,2,2,3]),
+                 slide:r()<0.30, accent:r()<0.28 });
+    }
+    pats.push(pat);
+  }
+  return pats;
+}
+
+const PERSONAS=[
+  {id:'minimal',label:'Minimal / 削る',  acid:[0.30,0.62,0.86],kote:[0.28,0.52],hatT:[0.40,0.65,0.85],kempul:0.38,ketuk:0.50,snare:0.34,clap:0.56,mul:0.85},
+  {id:'acid',   label:'Acid / 押す',     acid:[0.16,0.42,0.68],kote:[0.40,0.66],hatT:[0.24,0.46,0.66],kempul:0.30,ketuk:0.44,snare:0.26,clap:0.46,mul:1.00},
+  {id:'gamelan',label:'Gamelan / 鳴らす',acid:[0.44,0.74,0.92],kote:[0.20,0.38],hatT:[0.34,0.58,0.78],kempul:0.26,ketuk:0.36,snare:0.42,clap:0.64,mul:0.95},
+  {id:'dub',    label:'Dub / 空ける',    acid:[0.26,0.70,0.90],kote:[0.34,0.70],hatT:[0.36,0.62,0.82],kempul:0.44,ketuk:0.58,snare:0.38,clap:0.68,mul:0.78},
+];
+
+function smoothstep(e0,e1,x){ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+// v11: phrase-level dramaturgy. A real breakdown separates contrasting peaks.
+const SHAPES={
+  dual:{name:'二段上昇／ブレイク',first:.74,peak:.98,breakRatio:.085,weights:[.15,.18,.10,.15,.10,.17,.15]},
+  late:{name:'後半爆発／長い溜め',first:.63,peak:1,breakRatio:.10,weights:[.18,.19,.09,.17,.10,.15,.12]},
+  triple:{name:'三段波形／再点火',first:.83,peak:.99,breakRatio:.075,weights:[.11,.16,.12,.17,.11,.21,.12]}
+};
+const SHAPE_KEYS=['dual','late','triple'],SHAPE_W=[.44,.34,.22];
+const STAGE_NAMES={opening:'導入',groove:'グルーヴ',first:'第一ピーク',break:'ブレイク',build:'再上昇',climax:'最終ピーク',release:'解放'};
+const STAGE_COLORS={opening:'#567c83',groove:'#299e99',first:'#69bdaa',break:'#a48ad8',build:'#d4a368',climax:'#ff527a',release:'#739ca7'};
+function makeArc(T,r){
+  const n=T.bodyLen, conf=T.shape;
+  const breakN=clamp(Math.round(n*conf.breakRatio),2,4);
+  const peakN=clamp(Math.round(n*conf.weights[5]),3,5);
+  const firstN=clamp(Math.round(n*conf.weights[2]),2,5);
+  const releaseN=clamp(Math.round(n*conf.weights[6]),2,8);
+  const buildN=Math.max(3,Math.round(n*conf.weights[4]));
+  const openN=Math.max(2,Math.round(n*conf.weights[0]));
+  const grooveN=n-breakN-peakN-firstN-releaseN-buildN-openN;
+  const out=[];
+  const add=(stage,len,lo,hi)=>{
+    for(let i=0;i<len;i++){
+      const x=(i+.5)/len;
+      let d=lo+(hi-lo)*x;
+      if(stage==='groove'){d+=[-.11,.05,.16,-.07,-.18,.08][i%6]; if(len>=10&&i%7===5)d=.21;}
+      if(stage==='first')d=conf.first-(i===len-1?.10:0)+rr(r,-.025,.025);
+      if(stage==='break')d=.09+rr(r,-.025,.025);
+      if(stage==='climax')d=conf.peak-[.035,0,.065,0,.09][i%5]+rr(r,-.018,.018);
+      if(stage==='release'&&T.shapeKey==='triple'&&i===Math.floor(len*.35))d=.66;
+      if(!['break','first','climax'].includes(stage))d+=rr(r,-.035,.035);
+      out.push({stage,d:clamp(d,0,1),idx:i,len});
+    }
+  };
+  add('opening',openN,.13,.42);
+  add('groove',grooveN,.42,.61);
+  add('first',firstN,.65,conf.first);
+  add('break',breakN,.08,.12);
+  add('build',buildN,.27,.85);
+  add('climax',peakN,.89,conf.peak);
+  add('release',releaseN,.72,.08);
+  if(out.length!==n)throw Error('arc length '+out.length+'/'+n);
+  return out;
+}
+function densityAt(T,t){
+  const p=clamp(t,0,1)*T.bodyLen-.5;
+  if(p<0)return T.arc[0].d*clamp((p+.5)*2,0,1);
+  if(p>T.arc.length-1)return T.arc[T.arc.length-1].d*clamp((T.arc.length-.5-p)*2,0,1);
+  const i=Math.floor(p),x=p-i,a=T.arc[i].d,b=T.arc[Math.min(i+1,T.arc.length-1)].d;
+  return a+(b-a)*x;
+}
+/* 山は本体のぶんだけに描く。頭と尻の定型には密度の概念を持たせない。 */
+function densityAtGongan(T,k){
+  if(sectionOf(T,k)!=='body') return 0;
+  return densityAt(T,(k-HEAD+0.5)/T.bodyLen);
+}
+const SILENT={balungan:false,kote:[false,false],acid:[false,false,false],
+              kempul:false,ketuk:false,snare:false,clap:false,irama:0};
+function makePlan(T){
+  const n=T.gongans, P=T.persona, plan=[];
+  for(let k=0;k<n;k++){
+    const sec=sectionOf(T,k);
+    if(sec!=='body'){
+      // 頭と尻の定型。最初と最後の4小節はキックだけ、その内側の4小節でハットが入る。
+      const withHat=(sec==='introHat'||sec==='outroHat');
+      plan.push(Object.assign({d:0,sec,hat:withHat,hatTier:0,bri:0.35,cut:0.30},
+                              SILENT,{kote:[false,false],acid:[false,false,false]}));
+      continue;
+    }
+    const d=densityAtGongan(T,k), arc=T.arc[k-HEAD], stage=arc.stage;
+    const valley=stage==='break',peak=stage==='climax',first=stage==='first';
+    plan.push({ d, sec, stage, kick:!valley, hatTier:hatTierOf(d,P),
+      balungan:!valley&&d>0.14,
+      kote:valley?[false,false]:[d>P.kote[0],peak||d>P.kote[1]],
+      acid:valley?[false,false,false]:peak?[true,true,true]:first?[true,true,false]:[d>P.acid[0],d>P.acid[1],d>P.acid[2]],
+      kempul:!valley&&d>P.kempul, ketuk:!valley&&d>P.ketuk,
+      hat:!valley&&d>.22,
+      snare:!valley&&d>P.snare, clap:!valley&&d>P.clap,
+      irama:d>0.70?2:d>0.26?1:0,
+      bri:clamp(0.14+d*0.62,0,1),
+      cut:clamp(0.07+d*0.70,0,1) });
+  }
+  return plan;
+}
+function planChanges(T,k){
+  if(k<=0||k>=T.plan.length) return false;
+  const a=T.plan[k-1], b=T.plan[k];
+  return a.balungan!==b.balungan||a.irama!==b.irama||
+         a.kote.some((v,i)=>v!==b.kote[i])||a.acid.some((v,i)=>v!==b.acid[i])||
+         T.form[k]!==T.form[k-1];
+}
+
+/* ---------- 909 キック（セッションを跨いで引き継ぐ唯一のドラム） ---------- */
+const KICK_V=[
+  {f0:52,mul:4.4,pdec:0.028,adec:0.32,click:0.55,drive:1.7},
+  {f0:47,mul:5.2,pdec:0.034,adec:0.44,click:0.40,drive:1.4},
+  {f0:58,mul:3.8,pdec:0.022,adec:0.24,click:0.72,drive:2.1},
+  {f0:50,mul:4.8,pdec:0.040,adec:0.52,click:0.30,drive:1.2},
+];
+function makeKick(r){
+  const k=KICK_V[(r()*KICK_V.length)|0];
+  return {...k, tune:rr(r,-1.5,1.5)};
+}
+
+/* ---------- タムフィル（gongan の終端・ゴングの直前に置く） ----------
+   位置は gongan 内の step（0..63）。gong は step 60 で鳴るので、それより前に落とす。 */
+const TOM_FILLS=[
+  {name:'下降',   pos:[52,54,56,58], w:[2,2,1,0]},
+  {name:'詰め',   pos:[56,57,58,59], w:[2,2,1,0]},
+  {name:'間合い', pos:[48,52,56,58], w:[2,1,1,0]},
+  {name:'転がし', pos:[50,52,54,56,58], w:[2,2,1,1,0]},
+];
+
+
+/* v10: pitch compatibility from actual register/timbre, relative to the current balungan.
+   Keep the original pitch vocabulary, but prefer a less rough member when needed. */
+function degreeClass(n){return ((n%5)+5)%5;}
+function spectralRough(f1,P1,A1,f2,P2,A2){
+  let d=0; for(let i=0;i<P1.length;i++) for(let j=0;j<P2.length;j++)
+    d+=pairDiss(f1*P1[i],f2*P2[j],A1[i],A2[j]);
+  return d;
+}
+function makeHarmony(G){
+  const barA=G.barP.map((_,i)=>Math.pow(.76,i));
+  const acidP=[1,2,3,4,5], acidA=[1,.42,.25,.15,.10];
+  const padP=[1,2,3], padA=[1,.19,.07];
+  const mats={metal:[],acid:[],pad:[]};
+  for(let a=0;a<5;a++) for(const kind of Object.keys(mats)){
+    const row=[];for(let b=0;b<5;b++){
+      let f=hzOf(G,a,2), q=hzOf(G,b,kind==='metal'?3:kind==='acid'?1:2);
+      let P=kind==='metal'?G.barP:kind==='acid'?acidP:padP;
+      let A=kind==='metal'?barA:kind==='acid'?acidA:padA;
+      row.push(spectralRough(f,G.barP,barA,q,P,A));
+    }
+    const mn=Math.min(...row),mx=Math.max(...row);
+    mats[kind].push(row.map(x=>(x-mn)/Math.max(mx-mn,1e-9)));
+  }
+  return mats;
+}
+function harmonicDegree(T,wanted,anchor,kind,others=[]){
+  if(!opt.harmonize||par.har<=0) return wanted;
+  const mat=T.harmony[kind], root=degreeClass(anchor);
+  let best=wanted, bestCost=Infinity;
+  for(const offset of [0,-1,1,-2,2]){
+    const d=wanted+offset, dc=degreeClass(d);
+    let rough=mat[root][dc];
+    if(others.length) rough=.74*rough+.26*others.reduce((n,a)=>n+mat[degreeClass(a)][dc],0)/others.length;
+    const cost=rough*par.har + Math.abs(offset)*(.20+.35*(1-par.har));
+    if(cost<bestCost){best=d;bestCost=cost;}
+  }
+  return best;
+}
+const AUTO_KEYS=['cut','res','env','drive','gain','delay','reverb'];
+function makePerformance(T,r){
+  const P=[], last=T.gongans-TAIL;
+  for(let k=0;k<T.gongans;k++){
+    const sec=sectionOf(T,k), u=clamp((k-HEAD+.5)/T.bodyLen,0,1);
+    const d=densityAtGongan(T,k), body=sec==='body',arc=body?T.arc[k-HEAD]:null;
+    const stage=arc?arc.stage:'fixed',valley=stage==='break',peak=stage==='climax';
+    const emotion=body?(stage==='break'?.86:stage==='build'?.70:peak?.96:stage==='release'?.48*(1-arc.idx/arc.len):stage==='first'?.23:0):0;
+    const fillKey=(k-HEAD+1)%4===0, lastBody=k===last-1;
+    const phraseEnd=body&&((k-HEAD+1)%2===0);
+    const fill=body&&!valley&&(arc.idx===arc.len-1||fillKey||lastBody||phraseEnd&&r()<.30);
+    const kind=pick(r,['tom','snare','clap','break','roll','mixed']);
+    const hatTier=body&&!valley?(peak?3:stage==='first'?2:Math.max(hatTierOf(d,T.persona),stage==='build'&&d>.45?1:0)):0;
+    // Ride is a phrase decision independent of the density gate. Guarantee a peak section.
+    const ride=body&&!valley&&(peak||stage==='first'&&arc.idx===arc.len-1||stage==='build'&&arc.idx===arc.len-1);
+    const fillPat=pick(r,TOM_FILLS), alt=body?pick(r,['steady','skip','double','sync','steady']):'steady';
+    P.push({u,d,emotion,hatTier,ride,fill,kind,fillPat,alt,phraseEnd,stage,valley,peak,
+      hatPattern:pick(r,[0,1,2,3]), drumFx:rr(r,.12,.42),metalFx:rr(r,.18,.55)});
+  }
+  const lanes=[];
+  for(let v=0;v<3;v++){
+    const keys=[], total=T.gongans*STEPS_PER_GONGAN;
+    for(let step=0;step<=total;step+=32){
+      const k=Math.min(T.gongans-1,Math.floor(step/STEPS_PER_GONGAN)), p=P[k];
+      const lead=Math.sin(step/128*Math.PI*.5+v*2.3);
+      const active=sectionOf(T,k)==='body';
+      const gesture=((step/32+v*2)%8===5?.22:(step/32+v*2)%8===6?-.19:0);
+      const base=active?clamp(.10+p.d*.65+lead*.16+gesture+rr(r,-.10,.10),.035,.96):.18;
+      keys.push({step,cut:base,res:clamp(.50-lead*.25+rr(r,-.18,.25),.12,.96),
+        env:clamp(.40+p.d*.35+rr(r,-.25,.25),.08,.95),
+        drive:clamp(.38+p.d*.28+rr(r,-.20,.20),.1,.9),gain:rr(r,.70,1),
+        delay:clamp(rr(r,.10,.45)+(step%128===96?.36:0),0,.88),
+        reverb:clamp(.10+p.emotion*.34+rr(r,0,.16),0,.75)});
+    }
+    lanes.push(keys);
+  }
+  return {phrases:P,lanes};
+}
+function laneAt(T,v,step){
+  const a=T.performance.lanes[v], i=clamp(Math.floor(step/32),0,a.length-2);
+  const l=a[i],h=a[i+1],u=clamp((step-l.step)/32,0,1),x=u*u*(3-2*u),out={};
+  for(const key of AUTO_KEYS) out[key]=l[key]+(h[key]-l[key])*x;
+  return out;
+}
+
+/* v12: Independent seeded atmosphere. Does not change notes, rhythm or tuning.
+   Events are authored per track and bounded to the body. */
+const ATMOS=[
+ {name:'DUB / 残響の路地',weights:[.42,.20,.11,.13,.14],echo:1.0,halo:.68,noise:.65,filter:.75},
+ {name:'HALO / 光のにじみ',weights:[.18,.40,.10,.12,.20],echo:.65,halo:1.20,noise:.60,filter:.70},
+ {name:'DUST / 粒子の気配',weights:[.22,.15,.40,.13,.10],echo:.78,halo:.60,noise:1.15,filter:.90},
+ {name:'DRIFT / 漂流',weights:[.25,.18,.17,.20,.20],echo:.82,halo:.82,noise:.80,filter:1.12},
+ {name:'FOCUS / 遠近の交錯',weights:[.25,.15,.10,.40,.10],echo:.66,halo:.70,noise:.65,filter:1.25}
+];
+const FX_KINDS=['echo','halo','noise','filter','drift'];
+const FX_LABEL={echo:'ランダムディレイ',halo:'ハレーション',noise:'ノイズの粒子',filter:'フィルター掃引',drift:'漂流／残響'};
+const FX_COLORS={echo:'#39d0c8',halo:'#b49be2',noise:'#d9a066',filter:'#ff527a',drift:'#80b39d'};
+const FX_SOURCES=['acid0','acid1','acid2','metal','pad','drums'];
+function makeAtmosphere(T,r){
+  const style=pick(r,ATMOS),events=[],bodyEnd=(T.gongans-TAIL)*STEPS_PER_GONGAN;
+  const q={style,
+    taps:pick(r,[[.5,.75],[.75,1.25],[.375,.75],[1,1.5],[.5,1.25]]),
+    feedback:rr(r,.42,.50), delayLP:rr(r,1700,4200), center:rr(r,650,1480),
+    haloLP:rr(r,2100,4800), predelay:rr(r,.025,.115),
+    noiseHz:rr(r,400,2300),noiseRate:rr(r,.65,1.55),drift:rr(r,.004,.021),
+    driftPeriod:rr(r,17,61), room:rr(r,.55,1.05),spread:rr(r,.60,.96),
+    phase:r()*Math.PI*2, color:rr(r,-.6,.6), padWidth:rr(r,.95,1.02),padMotion:rr(r,.82,1.35), events};
+  const chooseSource=(k,kind)=>{
+    const p=T.plan[k],perf=T.performance.phrases[k],a=[];
+    if(p.balungan||p.kote.some(Boolean)||p.stage==='break')a.push('metal');
+    if(perf.emotion>.08)a.push('pad');
+    p.acid.forEach((on,i)=>{if(on)a.push('acid'+i);});
+    if(!perf.valley&&(p.hat||p.snare))a.push('drums');
+    if(kind==='halo'&&a.includes('pad')&&r()<.65)return 'pad';
+    if(kind==='filter')return pick(r,a.filter(x=>x!=='drums').length?a.filter(x=>x!=='drums'):['metal']);
+    return pick(r,a.length?a:['metal']);
+  };
+  // Guarantee the five families occur at default probability, plus seeded extra gestures.
+  const usable=Array.from({length:T.bodyLen-1},(_,i)=>HEAD+i);
+  const essentials=FX_KINDS.map((k,i)=>({kind:k,k:usable[Math.floor((i+.5)*usable.length/FX_KINDS.length)]}));
+  const add=(kind,k,essential=false,offset=null)=>{
+    let start=k*STEPS_PER_GONGAN+(offset===null?pick(r,[0,8,16,24,32,40,48]):offset);
+    const stage=T.plan[k].stage;
+    const lengths={echo:[8,12,16,24],halo:[24,32,48,56],noise:[8,12,16,24],filter:[12,16,24,32],drift:[16,24,32,48]};
+    let len=pick(r,lengths[kind]);len=Math.min(len,bodyEnd-16-start);
+    if(len<4)return;
+    events.push({kind,source:chooseSource(k,kind),start,end:start+len,
+      rank:essential?rr(r,.06,.22):rr(r,.25,.98), amount:rr(r,.72,1.08),
+      tapPair:pick(r,[[.375,.75],[.5,1],[.75,1.25],[.25,.75],[1,1.5]]),
+      color:rr(r,.60,1.45),pan:rr(r,-.88,.88),stage,
+      mode:kind==='noise'?pick(r,['air','dust','swell']):kind==='filter'?pick(r,['closing','opening','band']):'',
+      seed:(r()*4294967296)>>>0});
+  };
+  add('noise',HEAD,true,4); // a clearly audible first gesture immediately after the fixed 8 bars
+  for(const e of essentials)add(e.kind,e.k,true);
+  for(const k of usable){
+    const p=T.plan[k], stage=p.stage;
+    // Breaks favor ambience; energetic sections favor echoes/filters.
+    const chance=stage==='break'?1:stage==='climax'?1:.94;
+    if(r()>=chance)continue;
+    const w=style.weights.slice();
+    if(stage==='break'){w[1]*=2;w[2]*=1.5;w[3]*=.5;}
+    if(stage==='climax'){w[0]*=1.5;w[3]*=1.2;}
+    add(pickW(r,FX_KINDS,w),k);
+    if(r()<(stage==='break'?.48:stage==='climax'?.70:.55))add(pickW(r,FX_KINDS,w),k,false,pick(r,[8,24,40,48]));
+  }
+  // Dub throws actually catch a scheduled note, rather than an arbitrary silent slot.
+  for(const k of usable){
+    const p=T.plan[k],perf=T.performance.phrases[k],base=k*STEPS_PER_GONGAN;
+    const slots=[];
+    for(let i=8;i<=54;i++){
+      const b=1+Math.floor(i/4),sub=i%4;
+      if(!perf.valley){
+        p.acid.forEach((on,v)=>{const a=T.acidPat[v];if(on&&a[(base+i+v*5)%a.length])slots.push({i,source:'acid'+v});});
+      }
+      if(sub===0&&(p.balungan||(!perf.valley&&b%4===0)||(p.kempul&&[6,10,14].includes(b))))slots.push({i,source:'metal'});
+      if(p.hat&&sub===2&&!perf.valley)slots.push({i,source:'drums'});
+      if(perf.valley&&perf.emotion>.08&&i%8===0)slots.push({i,source:'pad'});
+    }
+    for(const [lo,hi] of [[8,27],[34,54]]){
+      if(r()<(perf.valley?.58:.43))continue;
+      const candidates=slots.filter(x=>x.i>=lo&&x.i<=hi);
+      if(!candidates.length)continue;
+      const hit=pick(r,candidates),start=base+hit.i;
+      events.push({kind:'echo',source:hit.source,start,end:start+pick(r,[3,4,5,6]),rank:rr(r,.04,.50),amount:rr(r,.72,1.00),
+        tapPair:pick(r,[[.75,1.5],[.5,1],[.75,1.25],[.375,.75]]),color:rr(r,.7,1.2),pan:rr(r,-.85,.85),stage:p.stage,mode:'',shot:true,seed:(r()*4294967296)>>>0});
+    }
+  }
+  // Independent blooms: slow, audible clouds across melodic layers, not percussion bursts.
+  for(let k=HEAD+1;k<T.gongans-TAIL-1;k+=2+Math.floor(r()*2)){
+    const p=T.plan[k],perf=T.performance.phrases[k];
+    const choices=[];
+    if(p.balungan||p.kote.some(Boolean))choices.push('metal');
+    p.acid.forEach((on,v)=>{if(on)choices.push('acid'+v);});
+    if(perf.emotion>.12)choices.push('pad','pad');
+    if(!choices.length)continue;
+    const start=k*64+pick(r,[4,12,20]),len=Math.min(pick(r,[40,48,56,72]),bodyEnd-64-start);
+    if(len<16)continue;
+    events.push({kind:'halo',source:pick(r,choices),start,end:start+len,rank:rr(r,.05,.32),amount:rr(r,.82,1.12),tapPair:q.taps,color:1,pan:0,stage:p.stage,mode:'bloom',seed:(r()*4294967296)>>>0});
+  }
+  events.sort((a,b)=>a.start-b.start);
+  return q;
+}
+function makeTrack(seed,carry){
+  const r=mulberry32(seed>>>0);
+  const G=castGamelan((seed^0x5bf03635)>>>0);
+  const pathet=(r()*5)|0;
+  const pathetB=(pathet+pick(r,[2,3]))%5;
+  const shapeKey=pickW(r,SHAPE_KEYS,SHAPE_W);
+  // 頭2 + 尻2 gongan = それぞれ8小節の定型。
+  const gongans=pickW(r,[32,48,64],[0.35,0.45,0.20]);
+  const bodyLen=gongans-HEAD-TAIL;              // 28 / 44 / 60
+  const putaran=bodyLen/GONGAN_PER_PUTARAN;     // 本体の putaran 数
+
+  const T={ seed,G,pathet,pathetB,bodyLen,
+    balunganA:buildBalungan(r,pathet),
+    balunganB:buildBalungan(r,pathetB),
+    acidPat:buildAcid(r,pathet),
+    persona:pick(r,PERSONAS),
+    shapeKey, shape:SHAPES[shapeKey],
+    putaran, gongans,
+    height:rr(r,0.64,1.0),
+    phaseOff:rr(r,0,100),
+    kick: carry&&carry.kick ? carry.kick : makeKick(r),
+    fill: pick(r,TOM_FILLS),
+    // AABA は本体のぶんだけ数える。頭と尻の定型には形を持たせない。
+    form: Array.from({length:gongans},(_,k)=>
+      (k<HEAD||k>=gongans-TAIL) ? '—' : FORM[(k-HEAD)%4]),
+    steps: gongans*STEPS_PER_GONGAN };
+  T.arc=makeArc(T,mulberry32((seed^0x58df13b1)>>>0));
+  T.plan=makePlan(T);
+  T.harmony=makeHarmony(G); T.performance=makePerformance(T,mulberry32((seed^0x9e2a4a31)>>>0));
+  T.atmos=makeAtmosphere(T,mulberry32((seed^0xa1f0c719)>>>0));
+  return T;
+}
+function balunganAt(T,beat){
+  const k=Math.min(T.gongans-1,Math.floor(beat/BEATS_PER_GONGAN));
+  return (T.form[k]==='B'?T.balunganB:T.balunganA)[beat%BEATS_PER_GONGAN];
+}
+function pathetAt(T,beat){
+  const k=Math.min(T.gongans-1,Math.floor(beat/BEATS_PER_GONGAN));
+  return T.form[k]==='B'?T.pathetB:T.pathet;
+}
+
+/* ============================================================
+   AUDIO
+   ============================================================ */
+let ac=null, running=false;
+const isMobile=typeof navigator!=='undefined'&&(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+let wake=null,nightMode=false,resumeBusy=false;
+async function keepAwake(){
+  if(!nightMode||!running||typeof navigator==='undefined'||document.hidden||!navigator.wakeLock)return;
+  if(wake&&!wake.released)return;
+  try{wake=await navigator.wakeLock.request('screen');if(!nightMode||!running){await wake.release();wake=null;return;}
+    wake.addEventListener('release',()=>{wake=null;});setText($('nightStatus'),'画面の自動ロックを抑制中');
+  }catch(_){setText($('nightStatus'),'自動ロックをオフにすると継続再生しやすくなります');}
+}
+function releaseWake(){if(wake){const w=wake;wake=null;w.release().catch(()=>{});}}
+function mediaState(){
+  if(typeof navigator==='undefined'||!navigator.mediaSession)return;
+  try{navigator.mediaSession.playbackState=running&&ac?.state==='running'?'playing':'paused';}catch(_){}
+}
+function handleAudioState(){
+  if(!running||!ac)return;
+  if(ac.state==='running'){setText($('play'),'■ 止める');setText($('status'),'鳴っとる');keepAwake();}
+  else{setText($('play'),'▶ 再開');setText($('status'),'音声が中断されました。再開をタップ');}
+  mediaState();
+}
+async function resumeAudio(){
+  if(!ac||resumeBusy)return false;
+  resumeBusy=true;
+  try{if(ac.state!=='running')await ac.resume();return ac.state==='running';}
+  catch(_){return false;}finally{resumeBusy=false;}
+}
+let master,comp,dryBus,delSend,revSend,gamBus,acidBus,drumBus,kickBus,percBus;
+let delayNode,delayFb,delayFilt,convolver,revGain;
+let noiseBuf=null, shaperCurve=null, kickCurve=null;
+
+const opt={ acidTune:'cast', kickMode:'fixed',
+            autoDev:true, acid:true, kotekan:true, ombak:true,
+            kick:true, snare:true, tom:true, hat:true, ride:true, pad:true, harmonize:true, atmo:true, halation:true, noiseFx:true, filterFx:true };
+const par={ bpm:132, vol:.66, gam:.94, acd:.92, drm:.76, kickLvl:.79, omb:1,
+            dub:.43, dubspace:.84, rev:.28, res:14, drv:.45, swp:.5, bri:.5, cut:.4, pad:.74, har:.76, gro:.72, fx:.88, fxrate:.93, halo:.82, halolevel:.34, dust:.70, width:1 };
+
+const S={ step:0, nextTime:0, timer:null, startedAt:0, elapsed:0, everStarted:false,
+          track:null, trackStartStep:0, trackNo:0, pendingRecast:false,
+          session:null, d:0, plan:null,
+          bri:.5, cut:.4, resMod:1, envMod:1,
+          acidPrev:[null,null,null],
+          acidTgt:[0,0,0], acidNow:[0,0,0],   // ボイスごとのフェード（自前の追従値）
+          errs:{} };
+let acidVoice=null, acidFX=[], partFX={}, padBus=null, padVoices=[], padKey=null, padLevel=0, lastUi=0;
+let X=null, fxState={echo:0,halo:0,noise:0,filter:0,label:"待機中"}, fxGraphDirty=true;
+const driveCurves=new Map();   // ボイスごとの永続ゲイン（フェード用）
+
+function guard(part,fn){
+  try{ fn(); }catch(e){
+    const E=S.errs; E[part]=(E[part]||0)+1;
+    if(E[part]===1) console.warn('['+part+']',e);
+  }
+}
+
+/* ---------- 遅いLFO（フィルターの軸） ----------
+   ac.currentTime 基準なので、楽団が入れ替わっても止まらない。 */
+function mkSeeds(periods){
+  return periods.map(p=>({p, o:Math.random()*6.2831853}));
+}
+const LFO={ cut:mkSeeds([71,113,181]), res:mkSeeds([97,149]), env:mkSeeds([43,67]) };
+function slowLfo(set,t){
+  let v=0;
+  for(const s of set) v+=Math.sin(t*2*Math.PI/s.p+s.o);
+  return (v/set.length+1)/2;
+}
+
+function buildAudio(){
+  if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  ac.addEventListener?.('statechange',handleAudioState);
+
+  master=ac.createGain(); master.gain.value=par.vol;
+  comp=ac.createDynamicsCompressor();
+  comp.threshold.value=-9; comp.ratio.value=3; comp.attack.value=.004; comp.release.value=.18;
+  master.connect(comp); comp.connect(ac.destination);
+
+  dryBus=ac.createGain(); dryBus.connect(master);
+  gamBus=ac.createGain(); gamBus.gain.value=par.gam;
+  acidBus=ac.createGain(); acidBus.gain.value=par.acd;
+  drumBus=ac.createGain(); drumBus.gain.value=par.drm; drumBus.connect(dryBus);
+  kickBus=ac.createGain();kickBus.gain.value=par.kickLvl;kickBus.connect(drumBus);
+  percBus=ac.createGain();percBus.gain.value=1;percBus.connect(drumBus);
+
+  delayNode=ac.createDelay(2);
+  delayFb=ac.createGain(); delayFb.gain.value=.49;
+  delayFilt=ac.createBiquadFilter();
+  delayFilt.type='bandpass'; delayFilt.frequency.value=900; delayFilt.Q.value=.7;
+  delSend=ac.createGain(); delSend.gain.value=par.dub;
+  delSend.connect(delayNode);
+  delayNode.connect(delayFilt); delayFilt.connect(delayFb); delayFb.connect(delayNode);
+  delayFilt.connect(master);
+  updateDelayTime();
+
+  convolver=ac.createConvolver(); convolver.buffer=makeIR(2.8,2.6);
+  revSend=ac.createGain(); revSend.gain.value=par.rev;
+  revGain=ac.createGain(); revGain.gain.value=.9;
+  revSend.connect(convolver); convolver.connect(revGain); revGain.connect(master);
+
+  // 303 のボイスごとの永続ゲイン。層の出入りをここでフェードする。
+  acidVoice=[0,1,2].map((v)=>{
+    const g=ac.createGain(); g.gain.value=0;
+    const pan=ac.createStereoPanner();pan.pan.value=[-.12,.12,0][v];
+    const eq=ac.createBiquadFilter();eq.type='highshelf';eq.frequency.value=2900;eq.gain.value=0;
+    g.connect(eq);eq.connect(pan);pan.connect(acidBus);
+    const wetD=ac.createGain(),wetR=ac.createGain(); wetD.gain.value=.22;wetR.gain.value=.10;
+    pan.connect(wetD);wetD.connect(delSend);pan.connect(wetR);wetR.connect(revSend);
+    acidFX[v]={d:wetD,r:wetR,pan,eq};return g;
+  });
+  padBus=ac.createGain();padBus.gain.value=par.pad;
+  for(const [name,bus] of [['metal',gamBus],['pad',padBus]]){
+    const d=ac.createGain(),r=ac.createGain();d.gain.value=.3;r.gain.value=.25;
+    bus.connect(d);d.connect(delSend);bus.connect(r);r.connect(revSend);partFX[name]={d,r};
+  }
+
+  noiseBuf=makeNoise(2);
+  shaperCurve=makeShaper(par.drv);
+  kickCurve=makeKickCurve();
+  buildAtmosFX();
+}
+function updateDelayTime(){
+  if(!delayNode) return;
+  delayNode.delayTime.setTargetAtTime(60/par.bpm*0.75,ac.currentTime,.05);
+}
+function makeNoise(sec){
+  const n=ac.sampleRate*sec, b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  return b;
+}
+function makeIR(sec,decay){
+  const n=(ac.sampleRate*sec)|0, b=ac.createBuffer(2,n,ac.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay); }
+  return b;
+}
+function makeHaloIR(sec){
+  const n=(ac.sampleRate*sec)|0,b=ac.createBuffer(2,n,ac.sampleRate);
+  for(let ch=0;ch<2;ch++){
+    const d=b.getChannelData(ch);let smooth=0;
+    for(let i=0;i<n;i++){
+      const u=i/ac.sampleRate, x=i/n;
+      smooth+=.35*((Math.random()*2-1)-smooth);
+      d[i]=smooth*(1-Math.exp(-u/.19))*Math.pow(1-x,2.15)*Math.exp(-u/.95);
+      // Deliberately softer early bloom, with a diffuse long tail beneath.
+      d[i]+=smooth*.24*(1-Math.exp(-u/.40))*Math.pow(1-x,2.0);
+    }
+  }
+  return b;
+}
+function makeShaper(a){
+  const n=1024,c=new Float32Array(n),k=2+a*60;
+  for(let i=0;i<n;i++){ const x=i*2/n-1; c[i]=(1+k)*x/(1+k*Math.abs(x)); }
+  return c;
+}
+function makeKickCurve(){
+  const n=512,c=new Float32Array(n);
+  for(let i=0;i<n;i++){ const x=i*2/n-1; c[i]=Math.tanh(x*1.6); }
+  return c;
+}
+
+/* Shared FX graph: persistent bounded stereo delay and diffuse halo.
+   Dry crossfade is completely bypassed when mutation is off. */
+function buildAtmosFX(){
+  X={sources:{},dry:{},taps:[],noiseNodes:new Map(),trackSeed:null,liveNoise:0,lastStep:-1};
+  const gain=v=>{const n=ac.createGain();n.gain.value=v;return n;};
+  const filt=(type,f,q=.7)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;return n;};
+  X.echoIn=gain(1);X.haloIn=gain(1);X.wet=gain(0);
+  // Separate return buses: control echo peaks without pulling down the halo.
+  X.echoReturn=ac.createDynamicsCompressor();X.echoReturn.threshold.value=-19;X.echoReturn.ratio.value=4;X.echoReturn.attack.value=.008;X.echoReturn.release.value=.38;
+  X.echoLevel=gain(.70);X.echoReturn.connect(X.echoLevel);X.echoLevel.connect(X.wet);
+  X.haloReturn=ac.createDynamicsCompressor();X.haloReturn.threshold.value=-18;X.haloReturn.ratio.value=3;X.haloReturn.attack.value=.025;X.haloReturn.release.value=.65;
+  X.haloLevel=gain(par.halolevel);X.haloReturn.connect(X.haloLevel);X.haloLevel.connect(X.wet);
+  X.wetComp=ac.createDynamicsCompressor();X.wetComp.threshold.value=-12;X.wetComp.ratio.value=3.2;X.wetComp.attack.value=.004;X.wetComp.release.value=.25;
+  X.wet.connect(X.wetComp);
+  if(typeof ac.createAnalyser==='function'){X.meter=ac.createAnalyser();X.meter.fftSize=512;X.meterData=new Float32Array(X.meter.fftSize);X.wetComp.connect(X.meter);X.meter.connect(master);}
+  else X.wetComp.connect(master);
+  for(let i=0;i<2;i++){
+    const d=ac.createDelay(2),hp=filt('highpass',180),lp=filt('lowpass',3200);
+    const fb=gain(0),wet=gain(.60),pan=ac.createStereoPanner();
+    d.delayTime.value=.30+i*.13;pan.pan.value=i===0?-.72:.72;
+    X.echoIn.connect(d);d.connect(hp);hp.connect(lp);lp.connect(fb);fb.connect(d);
+    lp.connect(wet);wet.connect(pan);pan.connect(X.echoReturn);X.taps.push({d,hp,lp,fb,wet,pan});
+  }
+  // Cross-feedback stays bounded: local <= .54, cross <= .14.
+  X.cross=X.taps.map((tap,i)=>{const g=gain(0);tap.lp.connect(g);g.connect(X.taps[1-i].d);return g;});
+  X.echoHalo=gain(0);for(const tap of X.taps)tap.lp.connect(X.echoHalo);X.echoHalo.connect(X.haloIn);
+  // Halo: a soft, blurred wet-only bloom with predelay and restrained upper highs.
+  X.pre=ac.createDelay(.4);X.pre.delayTime.value=.055;
+  X.haloHP=filt('highpass',240);X.haloLP=filt('lowpass',3600);
+  X.haloVerb=ac.createConvolver();X.haloVerb.buffer=makeHaloIR(7.5);
+  // Decorrelated diffuse early reflections. Taps are diffuse, never polarity flipped.
+  // All routes are feedforward so the cloud cannot self-oscillate.
+  X.haloDiff=gain(.62);X.haloDiff.connect(X.haloReturn);
+  for(let i=0;i<4;i++){
+    const d=ac.createDelay(.8),lp=filt('lowpass',1850+i*270),pan=ac.createStereoPanner(),g=gain([.23,.18,.15,.11][i]);
+    d.delayTime.value=[.117,.193,.307,.479][i];pan.pan.value=[-.88,.83,-.67,.72][i];
+    X.haloHP.connect(d);d.connect(lp);lp.connect(g);g.connect(pan);pan.connect(X.haloDiff);
+  }
+  X.haloGain=gain(1.2);X.haloIn.connect(X.pre);X.pre.connect(X.haloHP);X.haloHP.connect(X.haloVerb);
+  X.haloVerb.connect(X.haloLP);X.haloLP.connect(X.haloGain);X.haloGain.connect(X.haloReturn);
+  X.noiseOut=gain(1.05);X.noiseOut.connect(X.wet);
+  // Dedicated decorrelated stereo pad room, no polarity tricks or Haas copy.
+  X.padRoomHP=filt('highpass',250);X.padRoomLP=filt('lowpass',5200);
+  X.padRoomIR=ac.createConvolver();X.padRoomIR.buffer=makeIR(3.4,2.1);
+  X.padRoomGain=gain(.24);padBus.connect(X.padRoomHP);X.padRoomHP.connect(X.padRoomIR);
+  X.padRoomIR.connect(X.padRoomLP);X.padRoomLP.connect(X.padRoomGain);X.padRoomGain.connect(master);
+  X.drumInput=percBus;
+  // Per-source wet gates; 303 taps are post-voice-pan, with their group fader applied below.
+  const sourceNodes={metal:gamBus,pad:padBus,drums:X.drumInput,acid0:acidFX[0].pan,acid1:acidFX[1].pan,acid2:acidFX[2].pan};
+  for(const [key,src] of Object.entries(sourceNodes)){
+    const e=gain(0),h=gain(0);src.connect(e);src.connect(h);e.connect(X.echoIn);h.connect(X.haloIn);
+    X.sources[key]={e,h};
+  }
+  for(const [key,src] of [['metal',gamBus],['acid',acidBus],['pad',padBus]]){
+    const direct=gain(1),color=gain(0),lp=filt('lowpass',18000),hp=filt('highpass',24);
+    src.connect(direct);direct.connect(dryBus);
+    src.connect(hp);hp.connect(lp);lp.connect(color);color.connect(dryBus);
+    X.dry[key]={direct,color,lp,hp};
+  }
+}
+function clearAtmos(t,hard=false){
+  if(!X)return;
+  const safe=Math.max(t,ac.currentTime),tc=hard?.025:.14;
+  const fade=(p,v)=>{p.cancelScheduledValues(safe);p.setTargetAtTime(v,safe,tc);};
+  for(const g of Object.values(X.sources)){fade(g.e.gain,0);fade(g.h.gain,0);}
+  for(const g of Object.values(X.dry)){fade(g.direct.gain,1);fade(g.color.gain,0);}
+  fade(X.wet.gain,0);if(X.padRoomGain)fade(X.padRoomGain.gain,0);
+  for(const tap of X.taps)fade(tap.fb.gain,0);
+  for(const g of X.cross)fade(g.gain,0);
+  fade(X.echoHalo.gain,0);X.heldTaps=null;X.lastEchoSeed=null;
+  for(const v of X.noiseNodes.values()){
+    try{fade(v.g.gain,0);v.src.stop(safe+.12);}catch(_){}
+  }
+  X.noiseNodes.clear();X.manualFx=null;X.trackSeed=null;X.lastStep=-1;
+  fxState={echo:0,halo:0,noise:0,filter:0,label:'待機中'};fxGraphDirty=true;
+}
+function noiseGesture(e,T,t,step){
+  if(!opt.noiseFx||par.dust<=0||!X||X.noiseNodes.has(e.seed))return;
+  const remain=(e.end-step)*60/par.bpm/4,dur=clamp(remain,.08,6.5),q=T.atmos;
+  const src=ac.createBufferSource();src.buffer=noiseBuf;src.loop=true;src.playbackRate.value=q.noiseRate*e.color;
+  const bp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),pan=ac.createStereoPanner(),g=ac.createGain();pan.pan.value=e.pan;
+  bp.type=e.mode==='air'?'highpass':'bandpass';
+  const peak=clamp(q.noiseHz*e.color*(e.mode==='air'?1.65:1),230,5200);
+  bp.frequency.setValueAtTime(peak*.65,t);bp.frequency.linearRampToValueAtTime(peak,t+dur*.65);bp.Q.value=e.mode==='dust'?1.1:.65;
+  lp.type='lowpass';lp.frequency.value=e.mode==='air'?6200:4200;lp.Q.value=.65;
+  const level=.165*e.amount*q.style.noise*par.dust*par.fx;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level,t+dur*(e.mode==='swell'?.55:.16));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(bp);bp.connect(lp);lp.connect(g);g.connect(pan);pan.connect(X.noiseOut);
+  if(opt.halation){const z=ac.createGain();z.gain.value=.24*par.halo;pan.connect(z);z.connect(X.haloIn);}
+  const key=e.seed;X.noiseNodes.set(key,{src,g,end:t+dur});
+  src.onended=()=>{try{src.disconnect();bp.disconnect();lp.disconnect();g.disconnect();pan.disconnect();}catch(_){}if(X&&X.noiseNodes.get(key)?.src===src)X.noiseNodes.delete(key);};
+  src.start(t);src.stop(t+dur+.04);
+}
+function gestureEnvelope(e,ls){
+  const x=clamp((ls-e.start)/Math.max(1,e.end-e.start),0,1);
+  if(e.kind==='echo')return 1-smoothstep(.18,1,x);
+  if(e.kind==='halo')return smoothstep(0,.28,x)*(1-smoothstep(.58,1,x));
+  if(e.kind==='filter')return smoothstep(0,.10,x)*(1-smoothstep(.72,1,x));
+  return smoothstep(0,.13,x)*(1-smoothstep(.76,1,x));
+}
+function updateAtmos(T,ls,t){
+  if(!X)return;
+  if(X.trackSeed!==T.seed){clearAtmos(t,true);X.trackSeed=T.seed;}
+  const q=T.atmos,k=Math.min(T.gongans-1,Math.floor(ls/STEPS_PER_GONGAN)),body=T.plan[k].sec==='body';
+  const enabled=body&&opt.atmo&&par.fx>0&&par.fxrate>0;
+  const beat=60/par.bpm, inUse=enabled?[...q.events,...(X.manualFx?[X.manualFx]:[])].filter(e=>e.rank<=par.fxrate&&ls>=e.start&&ls<e.end&&(e.kind!=='halo'||opt.halation)&&(e.kind!=='noise'||opt.noiseFx)&&(e.kind!=='filter'||opt.filterFx)):[];
+  const echo={},halo={},filters={};let drift=0, echoMeter=0, haloMeter=0,noiseMeter=0,filterMeter=0,dominantEcho=null;
+  for(const s of FX_SOURCES){echo[s]=0;halo[s]=0;}
+  for(const e of inUse){
+    const v=gestureEnvelope(e,ls)*e.amount*par.fx;
+    if(e.kind==='echo'){echo[e.source]+=v*q.style.echo*(e.shot?1.65:1.38)*(.30+.75*par.dubspace);if(v>echoMeter){echoMeter=v;dominantEcho=e;}}
+    if(e.kind==='halo'&&opt.halation){halo[e.source]+=v*Math.max(.83,q.style.halo)*par.halo*3.0;haloMeter=Math.max(haloMeter,v*par.halo);}
+    if(e.kind==='drift'){drift=Math.max(drift,v);echo[e.source]+=v*.32; if(opt.halation)halo[e.source]+=v*.85*par.halo;}
+    if(e.kind==='filter'&&opt.filterFx){
+      const key=e.source.startsWith('acid')?'acid':e.source==='drums'?'metal':e.source;
+      const floor=e.mode==='band'?440:e.mode==='closing'?620:1200;
+      filters[key]={depth:clamp(v*q.style.filter*1.32,0,.97),freq:floor*e.color,high:e.mode==='band'?160:24};
+      filterMeter=Math.max(filterMeter,v);
+    }
+    if(e.kind==='noise'&&opt.noiseFx){noiseMeter=Math.max(noiseMeter,v*par.dust);if(ls===e.start||X.lastStep<ls-1)noiseGesture(e,T,t,ls);}
+  }
+  // Release disabled noise immediately rather than let a scheduled gesture continue.
+  for(const [key,n] of X.noiseNodes){
+    if(n.end<t){X.noiseNodes.delete(key);continue;}
+    if(!enabled||!opt.noiseFx||par.dust===0){try{n.g.gain.cancelScheduledValues(t);n.g.gain.setTargetAtTime(.0001,t,.04);n.src.stop(t+.18);}catch(_){}X.noiseNodes.delete(key);}
+  }
+  // Gate new sends, not their tails. The last body gongan is already reserved for decay.
+  // Natural decay continues across the boundary; transport jumps still clear explicitly.
+  const tailing=opt.atmo&&par.fx>0&&par.fxrate>0&&k>=T.gongans-TAIL;
+  const z=enabled||tailing?1:0;
+  const set=(p,v,tc=.08)=>p.setTargetAtTime(v,t,tc);
+  set(X.wet.gain,z,z?.25:1.3);
+  // One delay rhythm per track prevents changes to delay time swallowing existing repeats.
+  if(!X.heldTaps)X.heldTaps=q.taps;
+  // Aggregate send budget; simultaneous gestures cannot stack unchecked.
+  let es=0,hs=0;
+  for(const key of FX_SOURCES){if(key==='drums'){echo[key]*=.58;halo[key]*=.32;}es+=Math.min(.85,echo[key]);hs+=Math.min(1.40,halo[key]);}
+  const eNorm=Math.min(1,.95/Math.max(.001,es)),hNorm=Math.min(1,1.90/Math.max(.001,hs));
+  const space=par.dubspace;
+  set(X.echoHalo.gain,z*(opt.halation?.16+.38*space:0)*par.halo,.45);
+  for(const g of X.cross)set(g.gain,z*.14*space,.65);
+  for(const [key,g] of Object.entries(X.sources)){
+    const scale=key.startsWith('acid')?par.acd:key==='drums'?par.drm:1;
+    const send=clamp(echo[key],0,.85)*scale*eNorm;
+    // Open before the attack so short gamelan transients are not missed.
+    g.e.gain.setTargetAtTime(send,Math.max(ac.currentTime,t-.012),send>0?.012:.19);
+    set(g.h.gain,clamp(halo[key],0,1.40)*scale*hNorm,.55);
+  }
+  for(const [i,tap] of X.taps.entries()){
+    const wobble=z?(q.drift*.16*Math.sin(t*2*Math.PI/q.driftPeriod+q.phase+i*1.7)):0;
+    set(tap.d.delayTime,clamp(beat*X.heldTaps[i]+wobble,.07,1.8),.14);
+    set(tap.fb.gain,z*clamp(q.feedback+.035*space,.10,.54),.65);
+    set(tap.hp.frequency,clamp(q.center*.20,120,380),.3);
+    set(tap.lp.frequency,clamp(q.delayLP*(1-.09*drift),1100,5000),.3);
+    set(tap.pan.pan,(i===0?-1:1)*q.spread,.4);
+  }
+  set(X.pre.delayTime,q.predelay,.3);set(X.haloLP.frequency,q.haloLP,.4);set(X.padRoomGain.gain,body&&opt.pad?(.15+.25*par.width)*q.room:0,.30);set(X.haloGain.gain,(1.8+1.15*space)*(.80+.20*q.room),.65);set(X.haloDiff.gain,opt.halation?.63*par.halo:0,.55);
+  for(const [key,g] of Object.entries(X.dry)){
+    const f=filters[key],depth=enabled&&opt.filterFx&&f?f.depth:0;
+    set(g.direct.gain,1-depth,.12);set(g.color.gain,depth,.12);
+    set(g.lp.frequency,f?clamp(f.freq,300,7000):17000,.22);set(g.hp.frequency,f?f.high:24,.22);
+  }
+  X.lastStep=ls;
+  fxState={echo:echoMeter,halo:haloMeter,noise:noiseMeter,filter:filterMeter,
+    label:inUse.length?inUse.map(e=>FX_LABEL[e.kind]+' '+e.source).filter((x,i,a)=>a.indexOf(x)===i).join(' / '):enabled||tailing?'自然減衰・余韻':'定型区間／クリーン'};
+}
+function throwFX(node,t,amount,reverb=false,groupGain=1){
+  if(!opt.autoDev||amount<=0)return;
+  const g=ac.createGain();g.gain.setValueAtTime(amount*groupGain,t);node.connect(g);g.connect(reverb?revSend:delSend);
+}
+function noiseSrc(t,rate){
+  const s=ac.createBufferSource();
+  s.buffer=noiseBuf; s.playbackRate.value=rate||1;
+  return s;
+}
+
+/* ---------- 金属鍵盤 ---------- */
+function metallic(t,hz,o){
+  const G=S.track.G;
+  const gain=o.gain, dur=o.dur, parts=o.partials||G.barP;
+  const bri=clamp(o.bri!==undefined?o.bri:S.bri,0,1);
+  const det=o.detune||0;
+  const out=ac.createGain(); out.gain.value=1;
+  out.connect(gamBus);
+  if(o.throw)throwFX(out,t,o.throw,false,par.gam);
+
+  for(let i=0;i<parts.length;i++){
+    const f=hz*parts[i]*(1+det/Math.max(hz,1));
+    if(f>ac.sampleRate*0.45||f<10) continue;
+    const idx=i/(parts.length-1);
+    const amp=gain*Math.pow(0.52+bri*0.34,i)*(i===0?1:0.9);
+    const dec=dur*Math.pow(0.56+bri*0.30,i);
+    if(amp<0.0007) continue;
+    const osc=ac.createOscillator(); osc.type='sine'; osc.frequency.value=f;
+    const g=ac.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(amp,t+0.002+idx*0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(dec,0.05));
+    osc.connect(g); g.connect(out);
+    osc.start(t); osc.stop(t+Math.max(dec,0.05)+0.05);
+  }
+  const src=noiseSrc(t,1+Math.random()*.3);
+  const bp=ac.createBiquadFilter();
+  bp.type='bandpass'; bp.frequency.value=Math.min(hz*6,9000); bp.Q.value=1.1;
+  const ng=ac.createGain();
+  ng.gain.setValueAtTime(gain*(0.18+bri*0.22),t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.035);
+  src.connect(bp); bp.connect(ng); ng.connect(out);
+  src.start(t); src.stop(t+0.06);
+}
+/* ombak：対になる楽器だけ。うなりは粗さそのものなので、全部に掛けると濁る。 */
+function metallicPair(t,hz,o){
+  metallic(t,hz,o);
+  if(!opt.ombak) return;
+  metallic(t,hz,Object.assign({},o,{gain:o.gain*.70,detune:S.track.G.ombak*par.omb*(opt.harmonize?1-par.har*.40:1)}));
+}
+
+/* ---------- 303 ----------
+   Web Audio の lowpass は1段で12dB/oct。303のラダーは24dB/oct なので2段重ねる。
+   1段だとレゾナンスを上げても例の鳴きが出ない。 */
+function acid(t,hz,slide,accent,prevHz,voice){
+  const osc=ac.createOscillator();
+  osc.type = voice===2?'square':'sawtooth';
+  const beat=60/par.bpm, step16=beat/4;
+  const a=S.voiceAuto[voice]||{cut:par.cut,res:.5,env:.5,drive:.45,gain:.9};
+  const cut=opt.autoDev?a.cut:par.cut;
+  const res=opt.autoDev?(.36+a.res*1.32):1;
+  const env=opt.autoDev?(.45+a.env*1.30):1;
+  const drv=opt.autoDev?clamp(par.drv*(.45+a.drive*1.20),0,1):par.drv;
+  // ゲートは16分より長く取る。ここが短いと、フィルターがスイープしきる前に
+  // 音が消えてしまって、カットオフを動かしても何も聴こえない。
+  const dur = (slide ? step16*2.05 : step16*1.32)*(opt.autoDev?.78+a.env*.43:1);
+
+  if(slide&&prevHz){
+    osc.frequency.setValueAtTime(prevHz,t);
+    osc.frequency.setTargetAtTime(hz,t,0.045);
+  } else osc.frequency.setValueAtTime(hz,t);
+
+  // レゾナンスは1段目に集中させる。2段目を立てると1段目のピークが均されて鳴かない。
+  const lp1=ac.createBiquadFilter(); lp1.type='lowpass';
+  lp1.Q.value=clamp(par.res*res,0.7,26);
+  const lp2=ac.createBiquadFilter(); lp2.type='lowpass'; lp2.Q.value=0.7;
+
+  const base=60+Math.pow(cut,2.2)*6900;
+  const depth=(accent?5.5:2.2)*env;
+  const peak=clamp(base*(1+depth),80,14000);
+  const end =clamp(base,50,14000);
+  // スイープは音の長さいっぱいを使う。アクセントは次の音まで食い込ませる。
+  const fall=t+dur*(accent?1.45:0.95);
+  for(const lp of [lp1,lp2]){
+    lp.frequency.setValueAtTime(peak,t);
+    lp.frequency.exponentialRampToValueAtTime(end,fall);
+  }
+
+  // ドライブはフィルターの後。強すぎるとレゾナンスのピークを潰すので控えめに。
+  const drive=ac.createGain(); drive.gain.value=1+drv*3.2;
+  const sh=ac.createWaveShaper(); const dk=Math.round(drv*24); if(!driveCurves.has(dk))driveCurves.set(dk,makeShaper(dk/24));
+  sh.curve=driveCurves.get(dk); sh.oversample='2x';
+
+  const g=ac.createGain();
+  const amp=(accent?0.35:0.23)/(1+drv*1.2)*(opt.autoDev?a.gain:1);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(amp,t+0.004);
+  // ゲートはぎりぎりまで開けておいて、最後に素早く閉じる
+  g.gain.setTargetAtTime(0.0001,t+dur*0.88,0.028);
+
+  const vg=ac.createGain();
+  vg.gain.value=voice===0?1:(voice===1?0.74:0.60);
+
+  osc.connect(lp1); lp1.connect(lp2); lp2.connect(drive);
+  drive.connect(sh); sh.connect(g); g.connect(vg);
+  vg.connect(acidVoice[voice]);                 // 層の出入りはここでフェード
+  // Wet sends follow the voice fade and independent automation.
+  osc.start(t); osc.stop(t+dur+0.25);
+}
+
+
+/* Sustained original pad: gentle crossfaded partials, symmetric stereo, no samples. */
+function releasePad(t,fast=false){
+  for(const v of padVoices){
+    try{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(.0001,t,fast?.09:.65);
+      for(const o of v.oscs) o.stop(t+(fast?.65:4.6));}catch(e){}
+  }
+  padVoices=[];padKey=null;padLevel=0;
+}
+function playPad(T,k,t){
+  const p=T.performance.phrases[k], last=T.gongans-TAIL;
+  const enabled=opt.pad&&p.emotion>.08&&k<last-1;
+  if(!enabled){if(padKey!==null)releasePad(t,k>=last);return;}
+  const group=Math.floor((k-HEAD)/2), key=T.seed+':'+group+':'+p.stage;
+  if(padKey===key)return;
+  releasePad(t);padKey=key;
+  const root=pathetAt(T,k*BEATS_PER_GONGAN), anchor=balunganAt(T,k*BEATS_PER_GONGAN+3);
+  const notes=[root],used=new Set([degreeClass(root)]),mat=T.harmony.pad;
+  for(const target of [root+2,root+4]){
+    const candidates=[target,target-1,target+1,target-2,target+2].filter(d=>!used.has(degreeClass(d)));
+    const score=d=>.42*mat[degreeClass(anchor)][degreeClass(d)]+.45*notes.reduce((v,n)=>v+mat[degreeClass(n)][degreeClass(d)],0)/notes.length+.13*Math.abs(d-target);
+    candidates.sort((a,b)=>score(a)-score(b));
+    if(candidates.length){notes.push(candidates[0]);used.add(degreeClass(candidates[0]));}
+  }
+  // A coherent center voice plus independently synthesized side layers.
+  // No polarity inversion, no duplicated L/R Haas copy, no pitch detune on the low root.
+  const rand=mulberry32((T.seed^Math.imul(group+1,0x85ebca6b))>>>0),q=T.atmos;
+  for(let i=0;i<notes.length;i++){
+    const g=ac.createGain();g.gain.setValueAtTime(.0001,t);
+    g.gain.setTargetAtTime((i===0?.105:.078)*p.emotion,t,1.5);g.connect(padBus);
+    const oscs=[],layers=[],rootHz=hzOf(T.G,notes[i],i===0?2:3);
+    for(let j=0;j<(i===0?3:5);j++){
+      const side=j!==0,air=j>=3,sign=j%2===1?-1:1;
+      const o=ac.createOscillator();o.type=side?'triangle':'sine';
+      // The root remains centered and pure; its side layers are one octave higher.
+      o.frequency.value=rootHz*((side&&i===0)||air?2:1);
+      const det=side?sign*rr(rand,4.0,air?11.5:8.5):0;
+      o.detune.value=det;
+      const lp=ac.createBiquadFilter(),hp=ac.createBiquadFilter(), pan=ac.createStereoPanner(),m=ac.createGain();
+      const baseLP=(air?1700:side?1200:550)+p.emotion*(air?3000:side?2350:1150)*rr(rand,.83,1.17);
+      lp.type='lowpass';lp.frequency.setValueAtTime(baseLP*.78,t);lp.frequency.setTargetAtTime(baseLP,t,3.4);lp.Q.value=.65;
+      hp.type='highpass';hp.frequency.value=air?560:side?210:35;hp.Q.value=.62;
+      const basePan=side?sign*rr(rand,air?.93:.86,.99):[0,-.07,.07][i];
+      pan.pan.value=side?basePan*par.width*q.padWidth:basePan;
+      const baseGain=side?(air?.078:(i===0?.28:.26)):.45;m.gain.value=baseGain;
+      o.connect(hp);hp.connect(lp);lp.connect(m);m.connect(pan);pan.connect(g);
+      o.start(t);oscs.push(o);
+      layers.push({o,lp,pan,side,det,baseLP,basePan,baseGain,m,phase:rr(rand,0,Math.PI*2),period:rr(rand,11,37),depth:rr(rand,.55,1.2)});
+    }
+    padVoices.push({g,oscs,layers});
+  }
+  padLevel=p.emotion;
+}
+function updatePadSpatial(T,t){
+  const q=T.atmos;
+  for(const v of padVoices)for(const l of v.layers||[]){
+    // Independent irregular periods keep the image moving without relying on polarity or global chorus.
+    const phase=t*2*Math.PI/l.period+l.phase;
+    const wave=.73*Math.sin(phase)+.27*Math.sin(phase*.63+l.phase*.71);
+    if(l.side){
+      const pan=clamp((l.basePan+wave*.125*q.padMotion*l.depth)*par.width*q.padWidth,-.995,.995);
+      l.pan.pan.setTargetAtTime(pan,t,.45);
+      l.o.detune.setTargetAtTime(l.det+wave*1.8*q.padMotion,t,.55);
+      l.lp.frequency.setTargetAtTime(l.baseLP*(1+.16*wave*q.padMotion),t,.65);
+      l.m.gain.setTargetAtTime(l.baseGain*(1+.19*wave*l.depth),t,.60);
+    }else{
+      l.pan.pan.setTargetAtTime(l.basePan*par.width,t,.45);
+      l.lp.frequency.setTargetAtTime(l.baseLP*(1+.05*wave),t,.8);
+    }
+  }
+}
+/* ============================================================
+   909 キット（合成）
+   ============================================================ */
+function kick909(t,vel){
+  const K=S.track.kick;
+  const f0 = opt.kickMode==='gong'
+    ? S.track.G.gongHz*Math.pow(2,K.tune/12)
+    : K.f0*Math.pow(2,K.tune/12);
+  // ボディ：909はピッチディケイが短くアタックが立つ
+  const o=ac.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(f0*K.mul,t);
+  o.frequency.exponentialRampToValueAtTime(f0,t+K.pdec);
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(0.95*vel,t+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+K.adec);
+  const sh=ac.createWaveShaper(); sh.curve=kickCurve;
+  const dg=ac.createGain(); dg.gain.value=K.drive;
+  o.connect(dg); dg.connect(sh); sh.connect(g); g.connect(kickBus);
+  o.start(t); o.stop(t+K.adec+0.06);
+  // クリック：909の芯
+  const c=noiseSrc(t,1.2+Math.random()*0.3);
+  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1800;
+  const cg=ac.createGain();
+  cg.gain.setValueAtTime(0.22*K.click*vel,t);
+  cg.gain.exponentialRampToValueAtTime(0.0001,t+0.012);
+  c.connect(hp); hp.connect(cg); cg.connect(kickBus);
+  c.start(t); c.stop(t+0.03);
+}
+
+function snare909(t,vel){
+  // ボディ：2本のトーン
+  [[185,0.070],[332,0.052]].forEach(([f,dec],i)=>{
+    const o=ac.createOscillator(); o.type='triangle'; o.frequency.value=f;
+    const g=ac.createGain();
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime((i?0.19:0.28)*vel,t+0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    o.connect(g); g.connect(percBus);
+    o.start(t); o.stop(t+dec+0.03);
+  });
+  // スナッピー：ノイズ
+  const n=noiseSrc(t,1.0+Math.random()*0.2);
+  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1750; hp.Q.value=0.7;
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=4200; bp.Q.value=0.5;
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0.40*vel,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.145);
+  n.connect(hp); hp.connect(bp); bp.connect(g); g.connect(percBus);
+  if(S.throwDrum)throwFX(g,t,S.throwDrum,false,par.drm);
+  n.start(t); n.stop(t+0.18);
+}
+
+/* 909のクラップ：短いバースト3連のあとに長めのテール */
+function clap909(t,vel){
+  const mk=(at,lv,dec)=>{
+    const n=noiseSrc(at,1.0+Math.random()*0.25);
+    const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1050; bp.Q.value=0.85;
+    const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=700;
+    const g=ac.createGain();
+    g.gain.setValueAtTime(lv*vel,at);
+    g.gain.exponentialRampToValueAtTime(0.0001,at+dec);
+    n.connect(bp); bp.connect(hp); hp.connect(g); g.connect(percBus);
+    if(S.throwDrum)throwFX(g,at,S.throwDrum,true,par.drm);
+    n.start(at); n.stop(at+dec+0.02);
+  };
+  mk(t,1.85,0.012); mk(t+0.0105,1.60,0.012); mk(t+0.0205,1.35,0.012);
+  mk(t+0.0305,1.85,0.185);                      // テール
+}
+
+/* 909のタム：サイン＋ピッチエンベロープ＋少量のノイズ */
+function tom909(t,vel,which){
+  const f0=[86,124,178][which], dec=[0.34,0.28,0.22][which];
+  const o=ac.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(f0*2.1,t);
+  o.frequency.exponentialRampToValueAtTime(f0,t+0.075);
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(0.52*vel,t+0.003);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+  o.connect(g); g.connect(percBus);
+  if(S.throwDrum)throwFX(g,t,S.throwDrum*.62,true,par.drm);
+  o.start(t); o.stop(t+dec+0.04);
+
+  const n=noiseSrc(t,1);
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f0*3; bp.Q.value=1.4;
+  const ng=ac.createGain();
+  ng.gain.setValueAtTime(0.09*vel,t);
+  ng.gain.exponentialRampToValueAtTime(0.0001,t+0.045);
+  n.connect(bp); bp.connect(ng); ng.connect(percBus);
+  n.start(t); n.stop(t+0.06);
+}
+
+/* 909/808系ハット：非整数比の矩形波6本 → HPF。比率は近似値。
+   ガムランの金属と同じく整数倍音を持たないので、並べても喧嘩しにくい。 */
+const HAT_RATIOS=[1,1.4471,1.6170,1.9265,2.5028,2.6637];
+function metalPerc(t,vel,o){
+  // 6本を足しても、このあとHPFで基音がほぼ全部落ちる。ここで割ると桁で小さくなる。
+  const mix=ac.createGain(); mix.gain.value=1;
+  for(const r of HAT_RATIOS){
+    const osc=ac.createOscillator(); osc.type='square'; osc.frequency.value=o.base*r;
+    osc.connect(mix); osc.start(t); osc.stop(t+o.dec+0.05);
+  }
+  const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=o.hp; hp.Q.value=0.6;
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=o.bp; bp.Q.value=o.q||0.45;
+  const g=ac.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(o.lvl*vel,t+0.001);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+o.dec);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.lp||9200;lp.Q.value=.65;
+  mix.connect(hp); hp.connect(bp); bp.connect(lp);lp.connect(g); g.connect(percBus);
+  if(o.send&&S.throwDrum)throwFX(g,t,S.throwDrum*.70,false,par.drm);
+  if(o.rev&&S.throwDrum)throwFX(g,t,S.throwDrum*.8,true,par.drm);
+}
+function hat909(t,vel,open){
+  metalPerc(t,vel,{ base:318, dec:open?0.30:0.042,
+                    hp:open?4400:5900, bp:open?7200:8300, lp:open?8800:10800,
+                    lvl:open?0.62:0.55, send:open });
+}
+/* ライド：ハットと同じ非整数比だが、基準を下げて長く伸ばす。
+   盛り上がったところで8分を刻む役。 */
+function ride909(t,vel){
+  // Ride bell / stick ping: harmonic and inharmonic resonances, no continuous metallic hiss.
+  const mix=ac.createGain(),pan=ac.createStereoPanner();mix.gain.value=1;pan.pan.value=.22;
+  mix.connect(pan);pan.connect(percBus);
+  const modes=[[1,.100,.38],[1.49,.046,.27],[2.11,.029,.19],[2.78,.016,.125],[3.63,.009,.075]];
+  const f0=760*(.98+Math.random()*.04);
+  for(let i=0;i<modes.length;i++){
+    const [ratio,amp,dec]=modes[i],o=ac.createOscillator(),g=ac.createGain();
+    o.type='sine';o.frequency.value=f0*ratio;g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(amp*vel,t+.0015);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+    o.connect(g);g.connect(mix);o.start(t);o.stop(t+dec+.035);
+  }
+  if(S.throwDrum)throwFX(pan,t,S.throwDrum*.45,true,par.drm);
+}
+
+/* ============================================================
+   スケジューラ
+   ============================================================ */
+function newSeed(){ return (S.session.rng()*4294967296)>>>0; }
+function startTrack(carry){
+  S.track=makeTrack(newSeed(),carry||null);
+  S.trackNo++;
+  S.acidPrev=[null,null,null];
+  renderTrack();
+}
+
+/* フィルターの3軸。密度（骨格）と遅いLFO（うねり）を混ぜる。
+   ac.currentTime 基準なので、楽団が入れ替わっても動き続ける。 */
+function updateFilterState(T,ls,t){
+  const planCut=S.plan?S.plan.cut:0.4;
+  const planBri=S.plan?S.plan.bri:0.5;
+  const w=par.swp;                                  // 揺れ幅
+  if(opt.autoDev){
+    S.cut=clamp(planCut*(1-w)+slowLfo(LFO.cut,t)*w,0,1);
+    S.bri=clamp(planBri*0.75+slowLfo(LFO.cut,t*0.6)*0.25,0,1);
+  } else { S.cut=par.cut; S.bri=par.bri; }
+  S.resMod=0.45+slowLfo(LFO.res,t)*1.25;
+  S.envMod=0.50+slowLfo(LFO.env,t)*1.10;
+  S.voiceAuto=[0,1,2].map(v=>{
+    const a=laneAt(T,v,ls);
+    a.cut=opt.autoDev?clamp(a.cut*(.85+.15*par.swp)+.06*par.swp*Math.sin(t*.43+v*2),.025,.98):par.cut;
+    if(!opt.autoDev){a.res=.5;a.env=.5;a.drive=par.drv;a.gain=1;a.delay=.22;a.reverb=.10;}
+    if(acidFX[v]){acidFX[v].d.gain.setTargetAtTime(a.delay*par.acd,t,.20);acidFX[v].r.gain.setTargetAtTime(a.reverb*par.acd,t,.22);acidFX[v].pan.pan.setTargetAtTime([-.18,.18,0][v]+(opt.autoDev?.16*Math.sin(t*.09+v*2.1):0),t,.6);acidFX[v].eq.gain.setTargetAtTime(opt.autoDev?(a.env-.5)*3:0,t,.4);}
+    return a;
+  });
+  S.cut=S.voiceAuto[0].cut;S.resMod=.45+S.voiceAuto[0].res*1.25;S.envMod=.50+S.voiceAuto[0].env*1.10;
+  const p=T.performance.phrases[Math.min(T.gongans-1,Math.floor(ls/STEPS_PER_GONGAN))];
+  const end=ls%STEPS_PER_GONGAN>=56;
+  const mix=opt.autoDev&&sectionOf(T,Math.floor(ls/STEPS_PER_GONGAN))==='body';
+  const values={metal:[mix?p.metalFx+(end?.24:0):0,mix?.28+p.emotion*.20:0],
+    drum:[mix?p.drumFx+(end&&p.fill?.40:0):0,mix?.14+p.emotion*.16:0],
+    pad:[.10,.64]};
+  for(const [key,val] of Object.entries(values))if(partFX[key]){
+    partFX[key].d.gain.setTargetAtTime(val[0],t,.10);partFX[key].r.gain.setTargetAtTime(val[1],t,.20);
+  }
+}
+
+function scheduleStep(gstep,t){
+  let ls=gstep-S.trackStartStep;
+
+  // セッションの切り替えは gongan の頭でだけ起きる。ビートは切れない。
+  if(ls>=S.track.steps || (S.pendingRecast && ls%STEPS_PER_GONGAN===0)){
+    S.pendingRecast=false;
+    releasePad(t,true); clearAtmos(t,true);
+    S.trackStartStep=gstep;
+    startTrack({kick:S.track.kick});
+    ls=0;
+  }
+  const T=S.track;
+
+  const k=Math.min(T.gongans-1,Math.floor(ls/STEPS_PER_GONGAN));
+  const inG=ls%STEPS_PER_GONGAN;
+  const beatG=(inG/STEPS_PER_BEAT)|0;
+  const beatT=k*BEATS_PER_GONGAN+beatG;
+  const onBeat=inG%STEPS_PER_BEAT===0;
+  const sub=inG%STEPS_PER_BEAT;
+  const pl=T.plan[k];
+  const isBody = pl.sec==='body';
+  const intro = !isBody;                  // 定型区間ではガムランと303は鳴らさない
+  const outro = !isBody;
+
+  S.d=pl.d; S.plan=pl;
+  const perf=T.performance.phrases[k];
+  S.throwDrum=isBody&&opt.autoDev?(perf.fill&&inG>=54?.62:perf.drumFx*.35):0;
+  updateFilterState(T,ls,t);
+  guard('音響変異',()=>updateAtmos(T,ls,t));
+  if(inG===0||padKey===null)guard('パッド',()=>playPad(T,k,t));
+  if(!opt.pad&&padKey!==null)releasePad(t,true);
+  if(inG%4===0&&padVoices.length)guard('パッド音像',()=>updatePadSpatial(T,t));
+
+  const bal=balunganAt(T,beatT);
+  const pat=pathetAt(T,beatT);
+
+  // --- コロトミック（ゴング類は単体。ombak は掛けない）
+  if(onBeat&&!intro){
+    const b1=beatG+1;
+    const valley=perf.valley;
+    if(b1===16) guard('gong',()=>metallic(t,hzOf(T.G,pat,0),
+      {gain:valley?.23:.52,dur:6.5,partials:T.G.gongP,bri:S.bri*0.7,throw:perf.phraseEnd?.32:0}));
+    if(!valley&&b1%4===0) guard('kenong',()=>metallic(t,hzOf(T.G,bal,1),
+      {gain:.30,dur:2.6,partials:T.G.gongP}));
+    if(pl.kempul&&(b1===6||b1===10||b1===14)) guard('kempul',()=>metallic(t,hzOf(T.G,bal,1),
+      {gain:.22,dur:1.8,partials:T.G.gongP}));
+    if(pl.ketuk&&b1%2===1) guard('ketuk',()=>metallic(t,hzOf(T.G,pat+2,2),
+      {gain:.13,dur:.34,bri:.2}));
+    // バルンガンは対になる楽器なので ombak を掛ける
+    if(pl.balungan&&!outro){
+      const isSeleh=(beatG%BEATS_PER_GATRA)===BEATS_PER_GATRA-1;
+      guard('バルンガン',()=>metallicPair(t,hzOf(T.G,bal,2),
+        {gain:isSeleh?.34:.20,dur:isSeleh?1.9:1.1}));
+    }
+  }
+
+  // --- コテカン（1本目だけ対の楽器としてうならせる）
+  if(opt.kotekan&&pl.irama>=1&&!intro&&!outro){
+    const next=balunganAt(T,beatT+1);
+    if(sub%2===0&&pl.kote[0])
+      guard('コテカン1',()=>metallicPair(t,hzOf(T.G,harmonicDegree(T,bal+2,bal,"metal",[pat]),3),{gain:.10,dur:.5}));
+    else if(sub%2===1&&pl.kote[1])
+      guard('コテカン2',()=>metallic(t,hzOf(T.G,harmonicDegree(T,next+1,bal,"metal",[pat]),3),{gain:.095,dur:.45}));
+    if(pl.irama>=2&&pl.kote[1]){
+      const h=(60/par.bpm)/8;
+      guard('コテカン3',()=>metallic(t+h,hzOf(T.G,harmonicDegree(T,next+4,bal,"metal",[pat]),3),{gain:.06,dur:.3}));
+    }
+  }
+
+  // --- 303（層の出入りはフェード。唐突に現れない）
+  const playedDegrees=[];
+  for(let v=0;v<3;v++){
+    const nextStage=T.performance.phrases[Math.min(k+1,T.gongans-1)].stage;
+    const on = opt.acid && pl.acid[v] && !intro && !(nextStage==='break'&&inG>=52) && !(k===T.gongans-TAIL-1&&inG>=48);
+    const tgt = on?1:0;
+    if(S.acidTgt[v]!==tgt){
+      S.acidTgt[v]=tgt;
+      // 入りはやや速く、抜けはゆっくり
+      if(acidVoice) acidVoice[v].gain.setTargetAtTime(tgt,t,on?0.85:1.45);
+    }
+    // 自前の追従値。鳴らすかどうかの判定だけに使う（音量はGainNode側）
+    S.acidNow[v]+=(tgt-S.acidNow[v])*0.12;
+    if(intro||perf.valley||(!on && S.acidNow[v]<0.02)){ S.acidPrev[v]=null; continue; }
+
+    const p=T.acidPat[v];
+    const n=p[(ls+v*5)%p.length];
+    if(!n){ S.acidPrev[v]=null; continue; }
+    let hz;
+    const deg=harmonicDegree(T,n.deg,bal,'acid',[pat,...playedDegrees]);
+    playedDegrees.push(deg);
+    if(opt.acidTune==='cast') hz=hzOf(T.G,deg,n.oct-1);
+    else {const semis=[0,2,5,7,9]; hz=T.G.gongHz*Math.pow(2,(n.oct-1+Math.floor(deg/5))+semis[degreeClass(deg)]/12);}
+    const prev=S.acidPrev[v];
+    guard('303',()=>acid(t,hz,n.slide,n.accent,prev,v));
+    S.acidPrev[v]=hz;
+  }
+
+  // --- 909: keep the exact eight-bar intro/outro; vary the body only.
+  const endPhrase=perf.phraseEnd||perf.fill, variation=par.gro;
+  const fillOn=isBody&&perf.fill&&variation>.12;
+  const vRnd=()=>.86+Math.random()*.14;
+  const barEnd=beatG%4===3;
+  if(opt.kick&&(!isBody||pl.kick)){
+    const skip=isBody&&variation>.28&&endPhrase&&perf.alt==='skip'&&beatG===15;
+    if(onBeat&&!skip)guard('キック',()=>kick909(t,isBody?vRnd():.92+Math.random()*.08));
+    if(isBody&&variation>.32&&perf.alt==='double'&&beatG===15&&sub===2)
+      guard('キック',()=>kick909(t,.68));
+    if(isBody&&variation>.5&&perf.alt==='sync'&&beatG===14&&sub===3)
+      guard('キック',()=>kick909(t,.56));
+  }
+  if(opt.snare&&isBody&&!perf.valley&&onBeat&&beatG%2===1){
+    if(pl.snare)guard('スネア',()=>snare909(t,vRnd()));
+    if(pl.clap&&barEnd)guard('クラップ',()=>clap909(t,.76*vRnd()));
+  }
+  if(fillOn){
+    const f=perf.fillPat, i=f.pos.indexOf(inG);
+    if(opt.tom&&['tom','mixed','break'].includes(perf.kind)&&i>=0)
+      guard('タム',()=>tom909(t,.88*vRnd(),f.w[i]));
+    if(opt.snare&&['snare','roll','mixed'].includes(perf.kind)&&inG>=56&&inG<=59)
+      guard('スネアフィル',()=>snare909(t,.35+(inG-56)*.17));
+    if(opt.snare&&perf.kind==='clap'&&[55,57,59].includes(inG))
+      guard('クラップフィル',()=>clap909(t,.70));
+    if(opt.tom&&perf.kind==='roll'&&[52,54,58].includes(inG))
+      guard('タム',()=>tom909(t,.68,(inG>>1)%3));
+  }
+  if(opt.hat&&pl.hat){
+    const tier=isBody?perf.hatTier:0;
+    const open=isBody&&tier>=1&&!(perf.hatPattern===1&&beatG%4===1);
+    if(sub===2)guard('ハット',()=>hat909(t,isBody?vRnd():.86+Math.random()*.16,open));
+    else if(isBody&&sub===0&&tier>=2)
+      guard('ハット',()=>hat909(t,.60*vRnd(),false));
+    if(isBody&&variation>.25&&sub%2===1&&((perf.hatPattern===2&&beatG%4===3)||(perf.hatPattern===3&&sub===3&&beatG%2===0)))
+      guard('ハット',()=>hat909(t,.42*vRnd(),false));
+  }
+  if(opt.ride&&isBody&&perf.ride&&sub%2===0)
+    guard('ライド',()=>ride909(t,(sub===0?.88:.62)*vRnd()));
+
+}
+
+function tick(){
+  if(ac.state!=='running')return;
+  const ahead=isMobile?.30:.12, spb=60/par.bpm/STEPS_PER_BEAT;
+  if(S.nextTime<ac.currentTime-.20){
+    const missed=Math.ceil((ac.currentTime-S.nextTime)/spb);
+    S.step+=missed;S.nextTime+=missed*spb;releasePad(ac.currentTime,true);clearAtmos(ac.currentTime,true);
+    // A long suspension can skip a full track. Reset to the next session rather than burst old notes.
+    if(S.step-S.trackStartStep>=S.track.steps){S.trackStartStep=S.step;startTrack({kick:S.track.kick});}
+  }
+  while(S.nextTime<ac.currentTime+ahead){
+    scheduleStep(S.step,S.nextTime);
+    S.step++; S.nextTime+=spb;
+  }
+  if(!document.hidden&&!nightMode&&ac.currentTime-lastUi>(isMobile?.32:.10)){lastUi=ac.currentTime;updateMeta();drawForm();drawAutomation();}
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const DEG_NAMES=['1 barang','2 gulu','3 dhadha','5 lima','6 nem'];
+const PART_DEFS=[['キック','d'],['ゴング',''],['バルンガン',''],['コテカン1',''],['コテカン2',''],
+                 ['303 #1','a'],['303 #2','a'],['303 #3','a'],
+                 ['スネア','d'],['クラップ','d'],['ハット','d'],['ライド','d'],['パッド','']];
+const partsEl=$('vParts'), partEls=[];
+PART_DEFS.forEach(([n,cls])=>{
+  const s=document.createElement('span');
+  s.textContent=n; if(cls) s.dataset.c=cls;
+  partsEl.appendChild(s); partEls.push(s);
+});
+function setText(el,v){ if(el._t!==v){ el._t=v; el.textContent=v; } }
+
+function renderTrack(){
+  const T=S.track, G=T.G;
+  const tb=$('tunbody'); tb.innerHTML='';
+  for(let i=0;i<5;i++){
+    const tr=document.createElement('tr');
+    const diff=i===0?'—':(G.cents[i]-G.cents[i-1]).toFixed(1);
+    const org=G.origin[i];
+    tr.innerHTML='<td>'+DEG_NAMES[i]+'</td>'+
+      '<td>'+G.cents[i].toFixed(1)+'</td><td>'+diff+'</td>'+
+      "<td style='color:"+(org==='極小'?'var(--acc)':'var(--dim)')+"'>"+org+'</td>'+
+      '<td>'+hzOf(G,i,1).toFixed(2)+'</td><td>'+hzOf(G,i,3).toFixed(1)+'</td>';
+    tb.appendChild(tr);
+  }
+  setText($('mGong'),G.gongHz.toFixed(2)+' Hz');
+  setText($('mOct'),G.octCent.toFixed(1)+' cent（'+(G.stretch>=0?'+':'')+G.stretch.toFixed(1)+'）');
+  setText($('mOmbak'),G.ombak.toFixed(2)+' Hz');
+  setText($('mDecay'),G.decay.toFixed(3));
+  setText($('mOctBar'),G.octBar==null?'検出できず':G.octBar+' cent');
+  setText($('mOctGong'),G.octGong==null?'検出できず':G.octGong+' cent');
+  setText($('mPhys'),G.physical+' / 4 音・全体調整 '+G.refined+' 音');
+  setText($('mShape'),T.shape.name+'（ピーク '+Math.max(...T.arc.map(a=>a.d)).toFixed(2)+'）');
+  setText($('mPersona'),T.persona.label+'　独立フィル／自動FX');
+  const spg=BEATS_PER_GONGAN*60/par.bpm;
+  setText($('mLen'),
+    T.gongans+' gongan ≒ '+fmtTime(T.gongans*spg)+
+    '（頭 '+fmtTime(HEAD*spg)+' ／ 本体 '+T.putaran+' putaran '+fmtTime(T.bodyLen*spg)+
+    ' ／ 尻 '+fmtTime(TAIL*spg)+'）');
+  setText($('mPathet'),DEG_NAMES[T.pathet]+'（B部 '+DEG_NAMES[T.pathetB]+'）');
+  setText($('vTrackNo'),'#'+S.trackNo);
+  setText($('fxProfile'),T.atmos.style.name+'  / '+T.atmos.events.length+' gestures');
+  fxGraphDirty=true;drawFXTimeline();
+  drawDiss(); formDirty=true;
+}
+
+function drawFXTimeline(){
+  if(!S.track)return;
+  const cv=$('fxTimeline'),c=cv.getContext('2d'),W=cv.width,H=cv.height,T=S.track;
+  const x=t=>5+clamp(t/T.steps,0,1)*(W-10),now=Math.round(x(S.step-S.trackStartStep));
+  if(!fxGraphDirty&&cv._last===now)return;
+  fxGraphDirty=false;cv._last=now;c.clearRect(0,0,W,H);
+  for(const [i,kind] of FX_KINDS.entries()){
+    const y=3+i*10;c.fillStyle='#22232a';c.fillRect(5,y,W-10,7);
+    for(const e of T.atmos.events){if(e.kind!==kind)continue;c.fillStyle=FX_COLORS[kind];c.globalAlpha=e.rank<=par.fxrate&&opt.atmo?.78:.16;c.fillRect(x(e.start),y,Math.max(2,x(e.end)-x(e.start)),7);}
+  }
+  c.globalAlpha=1;c.fillStyle='#eee';c.fillRect(now,1,1,H-2);
+}
+function fmtTime(s){ const m=(s/60)|0; return m+':'+String((s|0)%60).padStart(2,'0'); }
+
+function updateMeta(){
+  if(!S.track) return;
+  const T=S.track, ls=S.step-S.trackStartStep;
+  const k=Math.min(T.gongans-1,Math.floor(ls/STEPS_PER_GONGAN));
+  setText($('vElapsed'),fmtTime(S.elapsed+(ac.currentTime-S.startedAt)));
+  const sec=T.plan[k].sec;
+  const where = sec==='body'
+    ? (STAGE_NAMES[T.plan[k].stage]||'本体')+'　'+T.form[k]+'部　putaran '+(((k-HEAD)/GONGAN_PER_PUTARAN|0)+1)+'/'+T.putaran
+    : SECTION_LABEL[sec];
+  setText($('vPos'),(k+1)+' / '+T.gongans+' gongan　'+where);
+  setText($('vDens'),S.d.toFixed(2));
+  const w=(Math.round(S.d*200)/2)+'%';
+  const m=$('mDens'); if(m._w!==w){ m._w=w; m.style.width=w; }
+
+  const bar=(el,v)=>{ const p=(Math.round(clamp(v,0,1)*200)/2)+'%';
+    if(el._w!==p){ el._w=p; el.style.width=p; } };
+  bar($('fCut'),S.cut);
+  bar($('fRes'),(S.resMod-0.45)/1.25);
+  bar($('fEnv'),(S.envMod-0.50)/1.10);
+  bar($('fV0'),S.acidNow[0]); bar($('fV1'),S.acidNow[1]); bar($('fV2'),S.acidNow[2]);
+  bar($('fxEcho'),fxState.echo);bar($('fxHalo'),fxState.halo);bar($('fxNoise'),fxState.noise);bar($('fxFilter'),fxState.filter);
+  setText($('fxLive'),fxState.label);
+  if(X?.meter){X.meter.getFloatTimeDomainData(X.meterData);const rms=Math.sqrt(X.meterData.reduce((a,b)=>a+b*b,0)/X.meterData.length);setText($('fxOutput'),rms>1e-6?(20*Math.log10(rms)).toFixed(1)+' dBFS':'無音');}
+  drawFXTimeline();
+
+  const pl=S.plan||{};
+  const live=[opt.kick&&(pl.sec!=='body'||pl.kick),pl.sec==='body',!!pl.balungan,
+    !!(pl.kote&&pl.kote[0]),!!(pl.kote&&pl.kote[1]),
+    !!(pl.acid&&pl.acid[0]),!!(pl.acid&&pl.acid[1]),!!(pl.acid&&pl.acid[2]),
+    !!pl.snare&&opt.snare,!!pl.clap&&opt.snare,!!pl.hat&&opt.hat,
+    !!T.performance.phrases[k].ride&&opt.ride,padLevel>0&&opt.pad];
+  for(let i=0;i<partEls.length;i++){
+    const on=!!live[i], el=partEls[i];
+    if(el._on!==on){
+      el._on=on;
+      el.classList.toggle('live',on);
+      el.classList.toggle('a',on&&el.dataset.c==='a');
+      el.classList.toggle('d',on&&el.dataset.c==='d');
+    }
+  }
+  const e=Object.entries(S.errs).map(([k,v])=>k+':'+v).join(' ');
+  setText($('errs'),e);
+}
+
+const formCv=$('form'), fctx=formCv.getContext('2d');
+let formDirty=true, lastNowPx=-1, hoverG=null, seekDrag=false;
+
+/* ---------- シーク ----------
+   gongan 内の位置は保ったまま gongan だけ飛ぶので、拍はズレない。
+   S.step は進み続けるので、頭出しの基準（trackStartStep）をずらすだけでよい。 */
+function gonganFromEvent(e){
+  const T=S.track; if(!T) return 0;
+  const r=formCv.getBoundingClientRect();
+  const pad=6, gw=(formCv.width-pad*2)/T.gongans;
+  const px=((e.clientX-r.left)/r.width)*formCv.width;
+  return clamp((px-pad)/gw,0,T.gongans-0.001);
+}
+function seekToGongan(g){
+  const T=S.track; if(!T) return;
+  const target=clamp(Math.floor(g),0,T.gongans-1);
+  const inG=(S.step-S.trackStartStep)%STEPS_PER_GONGAN;
+  S.trackStartStep=S.step-(target*STEPS_PER_GONGAN+inG);
+  if(ac){releasePad(ac.currentTime,true);clearAtmos(ac.currentTime,true);}
+  S.acidPrev=[null,null,null];
+  formDirty=true;
+}
+formCv.addEventListener('pointerdown',e=>{
+  if(!S.track) return;
+  seekDrag=true; hoverG=gonganFromEvent(e); formDirty=true;
+  try{ formCv.setPointerCapture(e.pointerId); }catch(_){}
+});
+formCv.addEventListener('pointermove',e=>{
+  if(!S.track) return;
+  hoverG=gonganFromEvent(e); formDirty=true;
+});
+formCv.addEventListener('pointerup',e=>{
+  if(!S.track) return;
+  if(seekDrag) seekToGongan(gonganFromEvent(e));
+  seekDrag=false; formDirty=true;
+});
+formCv.addEventListener('pointerleave',()=>{
+  if(!seekDrag){ hoverG=null; formDirty=true; }
+});
+window.addEventListener('keydown',e=>{
+  if(!S.track) return;
+  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement&&document.activeElement.tagName)) return;
+  const k=Math.floor((S.step-S.trackStartStep)/STEPS_PER_GONGAN);
+  if(e.key==='ArrowRight'){ e.preventDefault(); seekToGongan(k+1); }
+  if(e.key==='ArrowLeft' ){ e.preventDefault(); seekToGongan(k-1); }
+});
+
+function drawForm(){
+  if(!S.track) return;
+  const T=S.track, W=formCv.width, H=formCv.height, pad=6;
+  const ls=S.step-S.trackStartStep;
+  const nowPx=Math.round(clamp(ls/T.steps,0,1)*(W-pad*2))+pad;
+  if(!formDirty&&nowPx===lastNowPx) return;
+  formDirty=false; lastNowPx=nowPx;
+
+  fctx.clearRect(0,0,W,H);
+  const top=pad, bot=H-pad, Hh=bot-top, y=d=>bot-d*Hh;
+  const gw=(W-pad*2)/T.gongans;
+  fctx.font='9px "Yu Gothic UI",sans-serif'; fctx.textBaseline='top';
+  for(let k=0;k<T.gongans;k++){
+    const p=T.plan[k], x=pad+k*gw;
+    if(p.sec!=='body'){
+      // 定型区間：キックだけの帯と、ハット裏の帯
+      const kickOnly=(p.sec==='introKick'||p.sec==='outroKick');
+      fctx.fillStyle=kickOnly?'rgba(217,160,102,0.14)':'rgba(217,160,102,0.30)';
+      fctx.fillRect(Math.round(x)+1,bot-Hh*0.16,Math.max(1,Math.round(gw)-2),Hh*0.16);
+      continue;
+    }
+    const cnt=(p.balungan?1:0)+p.kote.filter(Boolean).length+p.acid.filter(Boolean).length;
+    fctx.fillStyle=STAGE_COLORS[p.stage]||'#349f9a'; fctx.globalAlpha=.36+Math.min(.54,.08*cnt);
+    const yy=y(Math.max(p.d,0.03));
+    fctx.fillRect(Math.round(x)+1,yy,Math.max(1,Math.round(gw)-2),bot-yy); fctx.globalAlpha=1;
+    if(gw>14){
+      fctx.fillStyle=T.form[k]==='B'?'#d9a066':'#4a4a55';
+      fctx.fillText(T.form[k],Math.round(x)+3,top+1);
+    }
+  }
+  // 本体と定型の境目
+  for(const b of [HEAD,T.gongans-TAIL]){
+    const x=pad+b*gw;
+    fctx.fillStyle='#6a6a78'; fctx.fillRect(Math.round(x),top,1,Hh);
+  }
+  for(let c=1;c<T.putaran;c++){
+    const x=pad+(HEAD+c*GONGAN_PER_PUTARAN)*gw;
+    fctx.fillStyle='#3a3a46'; fctx.fillRect(Math.round(x),top,1,Hh);
+  }
+  // 山は本体の範囲にだけ描く
+  fctx.beginPath(); fctx.strokeStyle='rgba(255,0,64,0.65)'; fctx.lineWidth=1;
+  const N=240;
+  for(let i=0;i<=N;i++){
+    const u=i/N;
+    const xx=pad+(HEAD+u*T.bodyLen)*gw, yy=y(densityAt(T,u));
+    i?fctx.lineTo(xx,yy):fctx.moveTo(xx,yy);
+  }
+  fctx.stroke();
+  // カーソル（マウスを乗せとる位置）
+  if(hoverG!==null){
+    const hx=pad+hoverG*gw;
+    fctx.fillStyle=seekDrag?'#ff0040':'#d9a066';
+    fctx.fillRect(Math.round(hx),top,1,Hh);
+  }
+  fctx.fillStyle='#e8e8ee'; fctx.fillRect(nowPx-1,top-2,2,Hh+4);
+
+  // 文字の情報
+  const spg=BEATS_PER_GONGAN*60/par.bpm;
+  const showG = hoverG!==null ? Math.floor(hoverG) : Math.floor(clamp(ls/STEPS_PER_GONGAN,0,T.gongans-1));
+  const lab = hoverG!==null ? (seekDrag?'ここへ飛ぶ':'カーソル') : 'いま';
+  const p=T.plan[showG];
+  const where = p.sec==='body'
+    ? (STAGE_NAMES[p.stage]||'本体')+'　'+T.form[showG]+'部 putaran '+(((showG-HEAD)/GONGAN_PER_PUTARAN|0)+1)+'/'+T.putaran
+    : SECTION_LABEL[p.sec];
+  const layers = p.sec==='body'
+    ? ['バルンガン','コテカン1','コテカン2','303#1','303#2','303#3','ライド','パッド']
+        .filter((_,i)=>[p.balungan,p.kote[0],p.kote[1],p.acid[0],p.acid[1],p.acid[2],T.performance.phrases[showG].ride,T.performance.phrases[showG].emotion>.08&&showG<T.gongans-TAIL-1][i]).join('・')||'（薄い）'
+    : (p.hat?'キック＋ハット裏':'キックのみ');
+  setText($('seekInfo'),
+    lab+' '+(showG+1)+' / '+T.gongans+' gongan　'+where+'　'+
+    fmtTime(showG*spg)+' / '+fmtTime(T.gongans*spg)+'　'+layers);
+}
+
+
+const autoCv=$('autocv'), autoCtx=autoCv.getContext('2d');
+function drawAutomation(){
+  if(!S.track)return;
+  const T=S.track,W=autoCv.width,H=autoCv.height,left=58,ls=S.step-S.trackStartStep;
+  const start=Math.max(0,ls-128),end=Math.min(T.steps,start+512),span=Math.max(1,end-start);
+  autoCtx.clearRect(0,0,W,H);autoCtx.font='11px sans-serif';
+  const colors={cut:'#ff0040',res:'#39d0c8',delay:'#d9a066'};
+  for(let v=0;v<3;v++){
+    const top=v*54+6;autoCtx.fillStyle='#8b8b95';autoCtx.fillText('303 #'+(v+1),5,top+14);
+    autoCtx.fillStyle='#18181f';autoCtx.fillRect(left,top,W-left-8,45);
+    for(const key of Object.keys(colors)){
+      autoCtx.beginPath();autoCtx.strokeStyle=colors[key];autoCtx.lineWidth=1.4;
+      for(let j=0;j<=160;j++){const u=j/160,a=laneAt(T,v,start+u*span),x=left+u*(W-left-8),y=top+44-43*a[key];j?autoCtx.lineTo(x,y):autoCtx.moveTo(x,y);}
+      autoCtx.stroke();
+    }
+  }
+  const top=170;autoCtx.fillStyle='#8b8b95';autoCtx.fillText('PAD',5,top+15);
+  autoCtx.fillStyle='#18181f';autoCtx.fillRect(left,top,W-left-8,46);
+  autoCtx.beginPath();autoCtx.strokeStyle='#aa8ce1';
+  for(let j=0;j<=160;j++){const u=j/160,k=clamp(Math.floor((start+u*span)/64),0,T.gongans-1),v=T.performance.phrases[k].emotion,x=left+u*(W-left-8),y=top+44-43*v;j?autoCtx.lineTo(x,y):autoCtx.moveTo(x,y);}
+  autoCtx.stroke();autoCtx.strokeStyle='#fff';autoCtx.beginPath();const x=left+clamp((ls-start)/span,0,1)*(W-left-8);autoCtx.moveTo(x,0);autoCtx.lineTo(x,H);autoCtx.stroke();
+}
+const dissCv=$('diss'), dctx=dissCv.getContext('2d');
+function drawDiss(){
+  const G=S.track.G, W=dissCv.width, H=dissCv.height, pad=8, n=G.maxCent;
+  dctx.clearRect(0,0,W,H);
+  let mx=0;
+  for(let i=0;i<=n;i++){ if(G.curveBar[i]>mx)mx=G.curveBar[i]; if(G.curveGong[i]>mx)mx=G.curveGong[i]; }
+  if(mx<=0) mx=1;
+  const x=c=>pad+(c/n)*(W-pad*2), y=v=>H-pad-(v/mx)*(H-pad*2);
+  for(let i=1;i<5;i++){
+    const cx=x(G.cents[i]), isMin=G.origin[i]==='極小';
+    dctx.beginPath();
+    dctx.strokeStyle=isMin?'rgba(255,0,64,.5)':'rgba(120,120,135,.45)';
+    dctx.lineWidth=1; dctx.moveTo(cx,pad); dctx.lineTo(cx,H-pad); dctx.stroke();
+    dctx.beginPath(); dctx.arc(cx,pad+5,3.2,0,6.3);
+    if(isMin){ dctx.fillStyle='#ff0040'; dctx.fill(); }
+    else { dctx.strokeStyle='#8a8a99'; dctx.stroke(); }
+  }
+  const ox=x(G.octCent);
+  dctx.beginPath(); dctx.strokeStyle='rgba(255,255,255,.35)';
+  dctx.setLineDash([3,3]); dctx.moveTo(ox,pad); dctx.lineTo(ox,H-pad); dctx.stroke();
+  dctx.setLineDash([]);
+  const line=(cv,color)=>{
+    dctx.beginPath(); dctx.strokeStyle=color; dctx.lineWidth=1.4;
+    for(let i=0;i<=n;i+=2){ const px=x(i),py=y(cv[i]); i?dctx.lineTo(px,py):dctx.moveTo(px,py); }
+    dctx.stroke();
+  };
+  line(G.curveGong,'#39d0c8');
+  line(G.curveBar,'#ff0040');
+}
+
+/* ---------- コントロール ---------- */
+function bindSlider(id,key,fmt,after){
+  const el=$(id), lab=$('v'+id.charAt(0).toUpperCase()+id.slice(1));
+  const apply=()=>{ par[key]=parseFloat(el.value);
+    if(lab) lab.textContent=fmt?fmt(par[key]):par[key];
+    if(after) after(); };
+  el.addEventListener('input',apply); apply();
+}
+const f2=v=>v.toFixed(2), f1=v=>v.toFixed(1), f0=v=>String(v|0);
+bindSlider('bpm','bpm',f0,()=>{ updateDelayTime(); if(S.track){ formDirty=true; renderTrack(); } });
+bindSlider('vol','vol',f2,()=>{ $('nightVol').value=par.vol;if(master) master.gain.setTargetAtTime(par.vol,ac.currentTime,.05); });
+bindSlider('gam','gam',f2,()=>{ if(gamBus) gamBus.gain.setTargetAtTime(par.gam,ac.currentTime,.05); });
+bindSlider('acd','acd',f2,()=>{ if(acidBus) acidBus.gain.setTargetAtTime(par.acd,ac.currentTime,.05); });
+bindSlider('kicklvl','kickLvl',f2,()=>{if(kickBus)kickBus.gain.setTargetAtTime(par.kickLvl,ac.currentTime,.05);});
+bindSlider('drm','drm',f2,()=>{ if(drumBus) drumBus.gain.setTargetAtTime(par.drm,ac.currentTime,.05); });
+bindSlider('pad','pad',f2,()=>{if(padBus)padBus.gain.setTargetAtTime(par.pad,ac.currentTime,.05);});
+bindSlider('har','har',f2);bindSlider('gro','gro',f2);
+bindSlider('fx','fx',f2);
+bindSlider('fxrate','fxrate',f2,()=>{fxGraphDirty=true;if(S.track)drawFXTimeline();});
+bindSlider('halo','halo',f2);bindSlider('halolevel','halolevel',f2,()=>{if(X)X.haloLevel.gain.setTargetAtTime(par.halolevel,ac.currentTime,.20);});bindSlider('dust','dust',f2);bindSlider('width','width',f2);
+bindSlider('omb','omb',f2);
+bindSlider('dubspace','dubspace',f2);
+bindSlider('dub','dub',f2,()=>{ if(delSend) delSend.gain.setTargetAtTime(par.dub,ac.currentTime,.05); });
+bindSlider('rev','rev',f2,()=>{ if(revSend) revSend.gain.setTargetAtTime(par.rev,ac.currentTime,.05); });
+bindSlider('res','res',f1);
+bindSlider('drv','drv',f2,()=>{ if(ac) shaperCurve=makeShaper(par.drv); });
+bindSlider('swp','swp',f2);
+bindSlider('bri','bri',f2);
+bindSlider('cut','cut',f2);
+
+
+let fxTestIndex=0;
+$('testFx').addEventListener('click',()=>{
+  if(!running||!X||!S.track){setText($('fxTestStatus'),'再生中に試せます');return;}
+  const T=S.track,ls=S.step-S.trackStartStep,k=Math.floor(ls/64);
+  if(T.plan[k]?.sec!=='body'||ls+12>(T.gongans-TAIL)*64){setText($('fxTestStatus'),'本編にシークすると試聴できます');return;}
+  if(!opt.atmo||par.fx<=0||par.fxrate<=0){setText($('fxTestStatus'),'確率FXを有効にしてください');return;}
+  const kind=FX_KINDS[fxTestIndex++%FX_KINDS.length],p=T.plan[k],sources=[];
+  if(p.balungan||p.kote.some(Boolean)||p.stage==='break')sources.push('metal');
+  p.acid.forEach((on,i)=>{if(on&&opt.acid)sources.push('acid'+i);});
+  if(opt.pad&&T.performance.phrases[k].emotion>.08)sources.push('pad');
+  if(p.hat||p.snare)sources.push('drums');
+  const src=(kind==='noise'?'metal':sources.find(x=>kind!=='filter'||x!=='drums'))||'metal';
+  X.manualFx={kind,source:src,start:ls,end:Math.min(ls+(kind==='halo'?40:kind==='noise'?18:24),(T.gongans-TAIL)*64-1),rank:0,amount:1.10,color:1,pan:.7,stage:p.stage,mode:kind==='filter'?'closing':'air',tapPair:[.5,.75],seed:(Math.random()*4294967296)>>>0};
+  setText($('fxTestStatus'),FX_LABEL[kind]+' を予約');
+});
+$('toggles').addEventListener('click',e=>{
+  const t=e.target.closest('.tg'); if(!t) return;
+  const k=t.dataset.k; opt[k]=!opt[k]; t.classList.toggle('on',opt[k]);
+  if(k==='atmo'&&!opt.atmo&&ac)clearAtmos(ac.currentTime,true);fxGraphDirty=true;
+});
+function bindSeg(id,key){
+  $(id).addEventListener('click',e=>{
+    const d=e.target.closest('div[data-v]'); if(!d) return;
+    opt[key]=d.dataset.v;
+    [...d.parentNode.children].forEach(c=>c.classList.toggle('on',c===d));
+  });
+}
+bindSeg('segAcidTune','acidTune');
+bindSeg('segKick','kickMode');
+
+/* 鋳造しなおしは予約式。押しても即座には変わらず、次の gongan の頭で入れ替わる。 */
+$('recast').addEventListener('click',()=>{
+  if(!S.track) return;
+  S.pendingRecast=!S.pendingRecast;
+  $('recast').classList.toggle('armed',S.pendingRecast);
+  setText($('status'),S.pendingRecast?'次の gongan で鋳造しなおす':'鳴っとる');
+});
+
+$('night').addEventListener('click',()=>{
+  nightMode=true;$('nightOverlay').classList.add('open');$('nightOverlay').setAttribute('aria-hidden','false');
+  $('nightVol').value=par.vol;
+  setText($('nightStatus'),running?'画面を点けたままお楽しみください':'先に通常画面で再生してください');
+  keepAwake();
+});
+$('nightBack').addEventListener('click',()=>{
+  nightMode=false;$('nightOverlay').classList.remove('open');$('nightOverlay').setAttribute('aria-hidden','true');releaseWake();
+  if(running&&ac?.state!=='running')resumeAudio().then(handleAudioState);
+});
+$('nightVol').addEventListener('input',()=>{
+  $('vol').value=$('nightVol').value;
+  par.vol=Number($('nightVol').value);setText($('vVol'),par.vol.toFixed(2));if(master)master.gain.setTargetAtTime(par.vol,ac.currentTime,.08);
+});
+document.addEventListener?.('visibilitychange',()=>{
+  if(!document.hidden&&running){resumeAudio().then(handleAudioState);keepAwake();}
+});
+if(typeof navigator!=='undefined'&&navigator.mediaSession){
+  try{
+    if(typeof MediaMetadata==='function')navigator.mediaSession.metadata=new MediaMetadata({title:'学ラン303',artist:'IDIOLECT',album:'Endless Session'});
+    navigator.mediaSession.setActionHandler('play',()=>{if(!running)$('play').click();else resumeAudio().then(handleAudioState);});
+    navigator.mediaSession.setActionHandler('pause',()=>{if(running)stopPlayback();});
+  }catch(_){}
+}
+function stopPlayback(){
+    if(!running)return;
+    clearInterval(S.timer);S.timer=null;
+    releasePad(ac.currentTime,true);clearAtmos(ac.currentTime,true);
+    S.elapsed+=ac.currentTime-S.startedAt;
+    running=false;S.pendingRecast=false;releaseWake();mediaState();
+    if(acidVoice)acidVoice.forEach(g=>g.gain.cancelScheduledValues(ac.currentTime));
+    $('recast').classList.remove('armed');$('play').textContent='▶ 続きから';$('play')._t=null;$('recast').disabled=true;
+    setText($('status'),'停止中（続きから再開できます）');
+}
+
+$('play').addEventListener('click',async()=>{
+  const btn=$('play');
+  if(resumeBusy)return;
+  if(running&&ac?.state!=='running'){await resumeAudio();handleAudioState();return;}
+  if(!running){
+    try{if(!ac||ac.state==='closed')buildAudio();}
+    catch(e){setText($('status'),'Safariで開いて再試行してください');return;}
+    if(!await resumeAudio()){setText($('status'),'再生をもう一度タップしてください');return;}
+    if(!S.session){
+      const seed=(Math.random()*4294967296)>>>0;
+      S.session={seed,rng:mulberry32(seed)};
+    }
+    // 止めたところから続ける。初回だけ頭出しする。
+    if(!S.everStarted){
+      S.everStarted=true;
+      S.step=0; S.trackStartStep=0; S.elapsed=0;
+      if(!S.track) startTrack(null);
+    }
+    S.nextTime=ac.currentTime+0.08;
+    S.startedAt=ac.currentTime;
+    S.acidPrev=[null,null,null];
+    // フェード中の値は持ち越す（止めた時点の出入りのまま再開する）
+    if(acidVoice) acidVoice.forEach((g,v)=>g.gain.setValueAtTime(S.acidNow[v],ac.currentTime));
+    S.timer=setInterval(tick,25);
+    running=true;
+    btn.textContent='■ 止める'; $('recast').disabled=false;
+    setText($('status'),'鳴っとる');btn._t=null;mediaState();keepAwake();
+  } else stopPlayback();
+});
+
+/* 初期表示：音は鳴らさず、1セッションぶん作って見せる */
+S.session={seed:(Math.random()*4294967296)>>>0,rng:null};
+S.session.rng=mulberry32(S.session.seed);
+startTrack(null);
+drawForm();drawAutomation();
+
+})();
+</script>
+</body>
+</html>
