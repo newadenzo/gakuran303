@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>学ラン303 / engine v20</title>
+<title>学ラン303 / engine v21</title>
 <style>
   :root{
     --bg:#0b0b0e; --panel:#141418; --line:#2a2a31;
@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
 
-  <h1>学ラン<span class="a">303</span> <span class="v">engine v20</span></h1>
+  <h1>学ラン<span class="a">303</span> <span class="v">engine v21</span></h1>
   <div class="sub">ACID GAMELAN / endless session</div>
   <div id="livePane">
 
@@ -303,7 +303,8 @@
   <section id="exportPane" hidden>
     <div class="panel">
       <h2>先読みリレー / TAPE SESSION</h2>
-      <div class="sub">2曲ずつ先に生成して連続再生。再生中に次の2曲を自動生成します。</div>
+      <div class="sub">2曲ずつ先に生成して連続再生。再生を優先しながら次の曲を生成します。</div>
+      <label><input type="checkbox" id="tapeMobile"> 軽量音声データ（32 kHz・32 gongan（132 BPMで約4分））</label>
       <div class="row">
         <button id="exportStart" class="primary">先読みを開始</button>
         <button id="exportCancel" disabled>停止・リセット</button>
@@ -313,9 +314,12 @@
       <div id="exportReady" hidden>
         <audio id="exportAudio" controls preload="auto" loop playsinline></audio>
         <div id="relayNow" class="meta"></div>
+        <div class="row"><button id="relayToggle">次曲生成：ON</button></div>
+        <div class="meta">音が途切れる時は次曲生成をOFFにすると、今の2曲だけをループします。</div>
+        <details><summary>再生診断</summary><pre id="tapeDiag" style="white-space:pre-wrap;font-size:11px"></pre><button id="diagCopy">診断をコピー</button></details>
         <div class="meta">再生ボタンを押してから画面を消してください。次の生成が間に合わない場合は、現在の2曲を繰り返します。</div>
       </div>
-      <div class="note">ファイル保存不要。音はリアルタイム版と同じ音源で合成。画面ロック中の次曲生成はiOSの動作制限に依存します。</div>
+      <div class="note">ファイル保存不要。音はリアルタイム版と同じ音源で合成。iPhoneでは画面ロック中の次曲生成を休止し、準備済みの音を優先します。</div>
     </div>
   </section>
 </div>
@@ -848,14 +852,14 @@ function makeAtmosphere(T,r){
   events.sort((a,b)=>a.start-b.start);
   return q;
 }
-function makeTrack(seed,carry){
+function makeTrack(seed,carry,maxGongans){
   const r=mulberry32(seed>>>0);
   const G=castGamelan((seed^0x5bf03635)>>>0);
   const pathet=(r()*5)|0;
   const pathetB=(pathet+pick(r,[2,3]))%5;
   const shapeKey=pickW(r,SHAPE_KEYS,SHAPE_W);
   // 頭2 + 尻2 gongan = それぞれ8小節の定型。
-  const gongans=pickW(r,[32,48,64],[0.35,0.45,0.20]);
+  const gongans=Math.min(maxGongans||64,pickW(r,[32,48,64],[0.35,0.45,0.20]));
   const bodyLen=gongans-HEAD-TAIL;              // 28 / 44 / 60
   const putaran=bodyLen/GONGAN_PER_PUTARAN;     // 本体の putaran 数
 
@@ -961,7 +965,7 @@ function slowLfo(set,t){
 
 function buildAudio(offlineContext=null){
   if(!offlineContext&&typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
-  ac=offlineContext||new (window.AudioContext||window.webkitAudioContext)();
+  ac=offlineContext||new (window.AudioContext||window.webkitAudioContext)(isMobile?{latencyHint:'playback'}:undefined);
   ac.addEventListener?.('statechange',handleAudioState);
 
   master=ac.createGain(); master.gain.value=par.vol;
@@ -1719,10 +1723,10 @@ function scheduleStep(gstep,t){
 
 function tick(){
   if(ac.state!=='running')return;
-  const ahead=isMobile?.30:.12, spb=60/par.bpm/STEPS_PER_BEAT;
-  if(S.nextTime<ac.currentTime-.20){
+  const ahead=isMobile?.65:.12, spb=60/par.bpm/STEPS_PER_BEAT;
+  if(S.nextTime<ac.currentTime-(isMobile?.025:.20)){
     const missed=Math.ceil((ac.currentTime-S.nextTime)/spb);
-    S.step+=missed;S.nextTime+=missed*spb;releasePad(ac.currentTime,true);clearAtmos(ac.currentTime,true);
+    S.liveMissed=(S.liveMissed||0)+missed; S.step+=missed;S.nextTime+=missed*spb;if(missed>=4){releasePad(ac.currentTime,true);clearAtmos(ac.currentTime,true);}
     // A long suspension can skip a full track. Reset to the next session rather than burst old notes.
     if(S.step-S.trackStartStep>=S.track.steps){S.trackStartStep=S.step;startTrack({kick:S.track.kick});}
   }
@@ -1730,7 +1734,7 @@ function tick(){
     scheduleStep(S.step,S.nextTime);
     S.step++; S.nextTime+=spb;
   }
-  if(!document.hidden&&!nightMode&&ac.currentTime-lastUi>(isMobile?.32:.10)){lastUi=ac.currentTime;updateMeta();drawForm();drawAutomation();}
+  if(!document.hidden&&!nightMode&&ac.currentTime-lastUi>(isMobile?.55:.10)){lastUi=ac.currentTime;updateMeta();drawForm();drawAutomation();}
 }
 
 /* ============================================================
@@ -1837,7 +1841,7 @@ function updateMeta(){
       el.classList.toggle('d',on&&el.dataset.c==='d');
     }
   }
-  const e=Object.entries(S.errs).map(([k,v])=>k+':'+v).join(' ');
+  const e=Object.entries(S.errs).map(([k,v])=>k+':'+v).concat(S.liveMissed?['予約遅延 '+S.liveMissed+' step']:[]).join(' ');
   setText($('errs'),e);
 }
 
@@ -2152,13 +2156,49 @@ $('play').addEventListener('click',async()=>{
 let playMode='live',exportToken=0,exportFrame=null,exportUrl=null;
 const fileAudio=$('exportAudio');
 const rendererMode=typeof location!=='undefined'&&new URLSearchParams(location.search).get('renderer')==='1';
-const ROLL=2,RATE=44100;
+const ROLL=2;
+$('tapeMobile').checked=isMobile;
 let tape=null;
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function tapeLog(t,event){
+  if(!alive(t))return;
+  const at=Number(fileAudio.currentTime)||0;
+  const line=new Date().toLocaleTimeString()+' '+event+' @'+fmtTime(at)+' | '+(document.hidden?'hidden':'visible')+' | '+(t.busy?'rendering':'idle')+' | ready '+(fileAudio.readyState??'?');
+  t.log.push(line);if(t.log.length>40)t.log.shift();
+  setText($('tapeDiag'),t.rate+' Hz / '+(t.light?'軽量':'標準')+' / '+(t.current?Math.round(t.current.bytes/1048576)+' MiB':'準備中')+'\n'+t.log.join('\n'));
+}
+function toggleState(t){
+  if(!alive(t))return;
+  setText($('relayToggle'),'次曲生成：'+(t.auto?'ON':'OFF'));
+}
+function canRefill(t){
+  return alive(t)&&t.auto&&(!t.mobile||!document.hidden)&&!fileAudio.paused&&Date.now()>=t.holdUntil;
+}
+async function renderGate(t,refill,ms){
+  if(!alive(t))throw new Error('cancelled');
+  if(refill){
+    // Keep the decoder and native audio path ahead of the synthetic rendering.
+    await sleep(Math.max(80,Math.min(1200,ms*1.75)));
+    while(alive(t)&&(!t.auto||(t.mobile&&document.hidden)||Date.now()<t.holdUntil))await sleep(400);
+  }else await sleep(0);
+  if(!alive(t))throw new Error('cancelled');
+}
+$('relayToggle').addEventListener('click',()=>{
+  const t=tape;if(!t)return;t.auto=!t.auto;toggleState(t);tapeLog(t,t.auto?'自動生成 ON':'自動生成 OFF');
+  if(t.auto){t.holdUntil=Date.now()+3000;setText($('exportStatus'),'再生優先で次曲を準備します。');}
+  else setText($('exportStatus'),'生成を休止し、準備済みの2曲を再生します。');
+  tapeLabel(t);
+});
+$('diagCopy').addEventListener('click',async()=>{
+  const txt=$('tapeDiag').textContent;
+  try{await navigator.clipboard.writeText(txt);setText($('diagCopy'),'コピーしました');}catch(_){setText($('diagCopy'),'選択してコピーしてください');}
+});
+
 function dropFrame(){if(exportFrame){exportFrame.remove();exportFrame=null;}}
 function stopTape(){
   exportToken++; tape=null; dropFrame();fileAudio.pause();fileAudio.removeAttribute('src');fileAudio.load();
   if(exportUrl){URL.revokeObjectURL(exportUrl);exportUrl=null;}
-  $('exportStart').disabled=false;$('exportStart').textContent='先読みを開始';$('exportCancel').disabled=true;$('exportProgress').hidden=true;$('exportReady').hidden=true;
+  $('exportStart').disabled=false;$('exportStart').textContent='先読みを開始';$('tapeMobile').disabled=false;$('exportCancel').disabled=true;$('exportProgress').hidden=true;$('exportReady').hidden=true;
   setText($('exportStatus'),'最初の2曲を準備する間は画面を点けたままお待ちください。');
   mediaState();
 }
@@ -2166,7 +2206,7 @@ function selectMode(mode){
   if(mode===playMode)return;
   if(mode==='export'){
     if(running)stopPlayback();
-    if(ac?.state==='running')ac.suspend().catch(()=>{});
+    if(ac&&ac.state!=='closed'){const prior=ac;prior.close().catch(()=>{});ac=null;master=comp=dryBus=delSend=revSend=gamBus=acidBus=drumBus=kickBus=percBus=null;delayNode=delayFb=delayFilt=convolver=revGain=null;X=null;padBus=null;acidVoice=null;acidFX=[];partFX={};noiseBuf=null;}
     releaseWake();
   }else stopTape();
   playMode=mode;$('livePane').hidden=mode!=='live';$('exportPane').hidden=mode!=='export';
@@ -2184,7 +2224,7 @@ function wavHeader(bytes,rate){
 }
 async function openRenderer(token){
   const frame=document.createElement('iframe');exportFrame=frame;frame.hidden=true;frame.setAttribute('aria-hidden','true');
-  const src=new URL(location.href);src.search='?renderer=1&v=20';src.hash='';frame.src=src.href;
+  const src=new URL(location.href);src.search='?renderer=1&v=21';src.hash='';frame.src=src.href;
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error('音源エンジンの読み込みがタイムアウトしました')),20000);
     frame.onload=()=>{clearTimeout(timer);if(token!==exportToken){reject(new Error('cancelled'));return;}
@@ -2196,55 +2236,55 @@ async function openRenderer(token){
 }
 
 function alive(t){return tape===t&&t.token===exportToken;}
-function newTapeRoll(parts,first){
+function newTapeRoll(parts,first,rate){
   const bytes=parts.reduce((sum,x)=>sum+x.pcm.size,0);
-  const lengths=parts.map(x=>x.pcm.size/(RATE*4));
-  return {blob:new Blob([wavHeader(bytes,RATE),...parts.map(x=>x.pcm)],{type:'audio/wav'}),lengths,duration:bytes/(RATE*4),first};
+  const lengths=parts.map(x=>x.pcm.size/(rate*4));
+  return {blob:new Blob([wavHeader(bytes,rate),...parts.map(x=>x.pcm)],{type:'audio/wav'}),lengths,duration:bytes/(rate*4),first,bytes};
 }
 function tapeLabel(t){
   if(!alive(t)||!t.current)return;
   const second=fileAudio.currentTime>=t.current.lengths[0];
-  setText($('relayNow'),'NOW '+(t.current.first+(second?1:0))+' ｜ '+(t.ready?'次の2曲：準備完了':t.failed?'次曲生成待ち':t.busy?'次の2曲：生成中':'待機中')+(t.loops?' ｜ リピート '+t.loops+' 回':''));
+  setText($('relayNow'),'NOW '+(t.current.first+(second?1:0))+' ｜ '+(t.ready?'次の2曲：準備完了':t.failed?'次曲生成待ち':!t.auto?'生成休止':document.hidden?'バックグラウンド：再生優先':t.busy?'次の2曲：生成中':'待機中')+(t.loops?' ｜ リピート '+t.loops+' 回':''));
 }
 async function installRoll(t,roll,autoplay){
   if(!alive(t))return;
   const old=exportUrl;exportUrl=URL.createObjectURL(roll.blob);
-  t.current={first:roll.first,lengths:roll.lengths,duration:roll.duration};t.last=0;t.loops=0;t.switching=true;
+  t.current={first:roll.first,lengths:roll.lengths,duration:roll.duration,bytes:roll.bytes};t.last=0;t.loops=0;t.switching=true;
   fileAudio.src=exportUrl;fileAudio.loop=true;fileAudio.load();
   if(old)setTimeout(()=>URL.revokeObjectURL(old),4000);
   $('exportReady').hidden=false;tapeLabel(t);
   try{if(autoplay)await fileAudio.play();}
   catch(e){if(alive(t))setText($('exportStatus'),'次の2曲を読み込みました。再生ボタンを押してください。');}
-  finally{if(alive(t)){t.switching=false;tapeLabel(t);if(autoplay&&!fileAudio.paused)fillTape(t);}}
+  finally{if(alive(t)){t.switching=false;tapeLabel(t);if(autoplay&&!fileAudio.paused){t.holdUntil=Date.now()+8000;tapeLog(t,'曲ペア切替');}}}
 }
 async function fillTape(t){
-  if(!alive(t)||t.busy||t.ready||t.switching)return;
-  t.busy=true;t.failed=false;
+  if(!alive(t)||t.busy||t.ready||t.switching||(t.current&&!canRefill(t)))return;
+  const refill=!!t.current;t.busy=true;t.failed=false;tapeLog(t,'合成開始');
   $('exportProgress').hidden=false;$('exportProgress').value=0;
   const parts=[],first=t.next;let seed=t.seed,kick=t.kick;
   try{
     for(let n=0;n<ROLL;n++){
       if(!alive(t))return;
       let result;const worker=await openRenderer(t.token);
-      try{result=await worker.renderOfflineTrack(seed,kick,t.settings,t.options,RATE,(p,msg)=>{
+      try{result=await worker.renderOfflineTrack(seed,kick,t.settings,t.options,t.rate,(p,msg)=>{
         if(!alive(t))return;$('exportProgress').value=(n+p)/ROLL;
-        setText($('exportStatus'),'曲 '+(first+n)+' ｜ '+msg.replace('WAV変換中','再生データ準備中'));
+        if(!refill||t.auto)setText($('exportStatus'),'曲 '+(first+n)+' ｜ '+msg.replace('WAV変換中','再生データ準備中'));
         tapeLabel(t);
-      });}finally{if(alive(t))dropFrame();}
+      },{paced:refill,mobile:t.mobile||t.light,light:t.light,gate:ms=>renderGate(t,refill,ms)});}finally{if(alive(t))dropFrame();}
       if(!alive(t))return;
       parts.push(result);kick=result.kick;seed=(Math.random()*4294967296)>>>0;
     }
-    const roll=newTapeRoll(parts,first);t.next+=ROLL;t.seed=seed;t.kick=kick;
+    const roll=newTapeRoll(parts,first,t.rate);t.next+=ROLL;t.seed=seed;t.kick=kick;
     if(!t.current){
       await installRoll(t,roll,false);
       if(alive(t))setText($('exportStatus'),'最初の2曲：準備完了。再生ボタンを押してください。');
     }else{
-      t.ready=roll;setText($('exportStatus'),'次の2曲：準備完了。曲の終わりで自動切り替え。');
+      t.ready=roll;tapeLog(t,'次の2曲が完成');setText($('exportStatus'),'次の2曲：準備完了。曲の終わりで自動切り替え。');
     }
   }catch(e){
     if(alive(t)){t.failed=true;setText($('exportStatus'),'生成を続けられませんでした。'+(t.current?'現在の2曲を繰り返します。再試行ボタンで次曲を生成できます。':'再試行してください。')+' '+(e?.message||''));$('exportStart').disabled=false;$('exportStart').textContent='生成を再試行';}
   }finally{
-    if(alive(t)){t.busy=false;dropFrame();$('exportProgress').hidden=true;tapeLabel(t);}
+    if(alive(t)){t.busy=false;dropFrame();$('exportProgress').hidden=true;tapeLog(t,'合成終了');tapeLabel(t);}
   }
 }
 function watchTape(){
@@ -2252,40 +2292,53 @@ function watchTape(){
   const now=fileAudio.currentTime,old=t.last; t.last=now;
   const duration=t.current.duration,turned=old>duration-5&&now<5;
   if(turned){t.loops++;setText($('exportStatus'),t.ready?'次の2曲へ切り替え中…':'現在の2曲を繰り返し中。');}
-  if(t.ready&&(turned||now>=duration-.20)){
+  if(t.ready&&(!t.mobile||!document.hidden)&&(turned||now>=duration-.25)){
     const next=t.ready;t.ready=null;installRoll(t,next,true);
-  }else if(!t.busy&&!t.ready&&!t.failed)fillTape(t);
+  }else if(!t.busy&&!t.ready&&!t.failed&&canRefill(t))fillTape(t);
   tapeLabel(t);
 }
 fileAudio.addEventListener('play',()=>{
   if(running)stopPlayback();
   if(ac?.state==='running')ac.suspend().catch(()=>{});
   if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
-  mediaState();if(tape&&!tape.failed)fillTape(tape);
+  mediaState();if(tape){tape.holdUntil=Date.now()+8000;tapeLog(tape,'再生開始');}
 });
-fileAudio.addEventListener('pause',mediaState);
+fileAudio.addEventListener('pause',()=>{mediaState();if(tape&&!tape.switching)tapeLog(tape,'pause');});
+fileAudio.addEventListener('playing',()=>{if(tape){tapeLog(tape,'playing');tape.lastPlaying=Date.now();}});
+for(const event of ['waiting','stalled','error']){
+  fileAudio.addEventListener(event,()=>{
+    const t=tape;if(!t||!t.current||t.switching)return;
+    tapeLog(t,event);
+    if(t.busy&&!fileAudio.paused){
+      t.auto=false;toggleState(t);
+      setText($('exportStatus'),'音声が途切れたため、次曲生成を自動休止しました。準備済みの音を優先します。');
+    }
+  });
+}
+
 fileAudio.addEventListener('timeupdate',watchTape);
 fileAudio.addEventListener('ended',()=>{watchTape();mediaState();});
 fileAudio.addEventListener('error',()=>{if(tape&&fileAudio.src)setText($('exportStatus'),'再生が中断されました。再生ボタンをお試しください。');});
-if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden){watchTape();if(tape&&tape.current&&!tape.failed&&!fileAudio.paused)fillTape(tape);}});
+if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(tape){tapeLog(tape,document.hidden?'画面を離れた':'画面に復帰');if(!document.hidden){tape.holdUntil=Date.now()+4000;watchTape();}tapeLabel(tape);}});
 $('exportCancel').addEventListener('click',()=>{stopTape();$('exportStart').textContent='先読みを開始';});
 $('exportStart').addEventListener('click',()=>{
   if(rendererMode)return;
-  if(tape){if(tape.failed&&!tape.busy){$('exportStart').disabled=true;$('exportStart').textContent='先読みを開始';fillTape(tape);}return;}
+  if(tape){if(tape.failed&&!tape.busy){$('exportStart').disabled=true;$('exportStart').textContent='先読みを開始';tape.auto=true;tape.holdUntil=0;toggleState(tape);fillTape(tape);}return;}
   if(running)stopPlayback();if(ac?.state==='running')ac.suspend().catch(()=>{});
   if(typeof navigator!=='undefined'&&navigator.audioSession){try{navigator.audioSession.type='playback';}catch(_){}}
   const token=++exportToken;
-  tape={token,settings:{...par},options:{...opt},seed:S.track?.seed??((Math.random()*4294967296)>>>0),kick:S.track?.kick??null,next:1,busy:false,failed:false,current:null,ready:null,switching:false,last:0,loops:0};
-  $('exportStart').disabled=true;$('exportCancel').disabled=false;
+  tape={token,settings:{...par},options:{...opt},seed:S.track?.seed??((Math.random()*4294967296)>>>0),kick:S.track?.kick??null,next:1,busy:false,failed:false,current:null,ready:null,switching:false,last:0,loops:0,light:$('tapeMobile').checked,rate:$('tapeMobile').checked?32000:44100,mobile:isMobile,auto:true,holdUntil:0,log:[]};
+  $('exportStart').disabled=true;$('tapeMobile').disabled=true;$('exportCancel').disabled=false;toggleState(tape);
   fillTape(tape);
 });
 // In an isolated same-origin iframe, reuse the exact live synthesizer and step scheduler.
 // No MediaRecorder, no real-time waiting, no microphone, no server conversion.
 if(rendererMode){
   document.body.hidden=true;
-  window.renderOfflineTrack=async(seed,kick,settings,options,rate,report)=>{
+  window.renderOfflineTrack=async(seed,kick,settings,options,rate,report,control={})=>{
+    if(control.paced&&control.gate)await control.gate(0);
     Object.assign(par,settings);Object.assign(opt,options);
-    S.track=makeTrack(seed,kick?{kick}:null);S.trackStartStep=0;S.step=0;S.pendingRecast=false;
+    S.track=makeTrack(seed,kick?{kick}:null,control.light?32:64);S.trackStartStep=0;S.step=0;S.pendingRecast=false;
     S.acidPrev=[null,null,null];S.acidTgt=[0,0,0];S.acidNow=[0,0,0];S.errs={};
     const stepSec=60/par.bpm/STEPS_PER_BEAT,start=.08,finish=start+S.track.steps*stepSec,duration=finish+1.1;
     const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;
@@ -2306,11 +2359,12 @@ if(rendererMode){
     // Suspend/resume each chunk when supported: avoids allocating every synth node at once.
     // WebKit versions without offline suspend fall back to yielding between scheduling blocks.
     if(typeof ctx.suspend==='function'&&typeof ctx.resume==='function'){
-      const block=12;let edge=block;
+      const block=control.paced?1.5:control.mobile?3:8;let edge=block,workStart=Date.now();
       scheduleUntil(edge+.2);
       let paused=ctx.suspend(edge), render=ctx.startRendering();
       while(paused){
         await paused;report(.1+.75*Math.min(1,edge/duration),'音声合成中 '+fmtTime(edge)+' / '+fmtTime(duration));
+        if(control.gate){try{await control.gate(Date.now()-workStart);}catch(e){try{master.disconnect();await ctx.resume();}catch(_){}render.catch(()=>{});throw e;}}workStart=Date.now();
         edge+=block;
         if(edge<finish){scheduleUntil(edge+.2);paused=ctx.suspend(edge);}
         else {scheduleUntil(Infinity);finishSchedule();paused=null;}
@@ -2318,6 +2372,7 @@ if(rendererMode){
       }
       buffer=await render;
     }else{
+      if(control.paced)throw new Error('再生中の安全な分割合成は非対応です');
       for(let i=64;i<=S.track.steps+64;i+=64){
         scheduleUntil(start+i*stepSec-.00001);
         report(.1+.25*cursor/S.track.steps,'演奏データを準備中…');
@@ -2328,16 +2383,16 @@ if(rendererMode){
     }
     report(.87,'再生データ準備中…');
     const left=buffer.getChannelData(0),right=buffer.getChannelData(1),blocks=[];
-    const n=buffer.length,chunk=rate*8;
+    const n=buffer.length,chunk=rate*(control.paced?1:4);
     for(let offset=0;offset<n;offset+=chunk){
-      const end=Math.min(n,offset+chunk),data=new ArrayBuffer((end-offset)*4),v=new DataView(data);
+      const convertStart=Date.now();const end=Math.min(n,offset+chunk),data=new ArrayBuffer((end-offset)*4),v=new DataView(data);
       for(let i=offset,j=0;i<end;i++,j+=4){
         const fade=Math.min(1,i/(rate*.012),(n-i)/(rate*.025));
         v.setInt16(j,Math.round(clamp(left[i]*fade,-1,1)*32767),true);
         v.setInt16(j+2,Math.round(clamp(right[i]*fade,-1,1)*32767),true);
       }
       blocks.push(data);report(.87+.13*end/n,'再生データ準備中…');
-      await new Promise(resolve=>setTimeout(resolve,0));
+      if(control.gate)await control.gate(Date.now()-convertStart);else await sleep(0);
     }
     return {pcm:new Blob(blocks,{type:'application/octet-stream'}),kick:S.track.kick};
   };
